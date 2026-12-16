@@ -139,6 +139,11 @@ it("filters by the provider in the sidebar, and All models restores every provid
   await expect.element(page.getByRole("option", { name: /GPT-6\.2-Sol/ })).toBeVisible();
   await expect.element(page.getByRole("option", { name: /GLM-5\.3/ })).not.toBeInTheDocument();
 
+  const search = page.getByPlaceholder("Search models...");
+  await userEvent.type(search, "opencode");
+  await expect.element(page.getByRole("option", { name: /GLM-5\.3/ })).not.toBeInTheDocument();
+  await userEvent.clear(search);
+
   await page.getByRole("button", { name: "All models" }).click();
   await expect.element(page.getByRole("option", { name: /GLM-5\.3/ })).toBeVisible();
   await expect.element(page.getByRole("option", { name: /GPT-6\.2-Sol/ })).toBeVisible();

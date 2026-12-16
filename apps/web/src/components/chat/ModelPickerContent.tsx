@@ -696,7 +696,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     }
     if (selectedInstanceId === "favorites") {
       result = result.filter((m) => favoritesSet.has(providerModelKey(m.instanceId, m.slug)));
-    } else if (!isSearching && selectedInstanceId !== "all") {
+    } else if (selectedInstanceId !== "all") {
       result = result.filter((m) => m.instanceId === selectedInstanceId);
     }
 
