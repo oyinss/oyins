@@ -332,6 +332,7 @@ function EffortRows(props: { control: ColumnControl; traits: TraitsSelection; lo
   const messages = useMessages();
   const { control, traits } = props;
   const { descriptor } = control;
+  const picker = use(DockedPickerContext);
   if (control.kind === "boolean") {
     return (
       <div role="radiogroup" aria-label={descriptor.label} className="flex flex-col gap-0.5">
@@ -354,6 +355,58 @@ function EffortRows(props: { control: ColumnControl; traits: TraitsSelection; lo
   const choices = selectableProviderOptionChoices(control.descriptor);
   // An "Ultrathink:" prefix selects a level the column does not offer.
   const shown = choices.some((option) => option.id === value);
+  if (picker.browse && choices.length > 1 && shown && !locked) {
+    const index = choices.findIndex((option) => option.id === value);
+    const label = choices[index]?.label ?? descriptor.label;
+    return (
+      <div className="flex flex-col items-center gap-0.5">
+        <div className="text-sm font-semibold">{label}</div>
+        <button
+          type="button"
+          onClick={picker.browse}
+          className="flex max-w-full cursor-pointer items-center gap-1 rounded px-2 text-xs text-muted-foreground hover:text-foreground"
+        >
+          <span className="truncate">{picker.modelLabel}</span>
+          <ChevronRightIcon className="size-3 shrink-0" />
+        </button>
+        <div className="relative my-2 h-6 w-full rounded-full bg-muted-foreground/20">
+          <div
+            className="absolute inset-y-0 left-0 rounded-full bg-foreground"
+            style={{ width: `calc(1.5rem + (100% - 1.5rem) * ${index / (choices.length - 1)})` }}
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-3 inset-y-0 flex items-center justify-between"
+          >
+            {choices.map((choice, i) => (
+              <span
+                key={choice.id}
+                className={cn(
+                  "size-1 rounded-full",
+                  i <= index ? "bg-background/65" : "bg-foreground/40",
+                )}
+              />
+            ))}
+          </div>
+          <input
+            type="range"
+            data-effort-level={label}
+            aria-label={descriptor.label}
+            aria-valuetext={label}
+            min={0}
+            max={choices.length - 1}
+            step={1}
+            value={index}
+            onChange={(event) => {
+              const choice = choices[event.currentTarget.valueAsNumber];
+              if (choice) traits.changeSelect(control.descriptor, choice.id);
+            }}
+            className="absolute inset-0 h-full w-full cursor-pointer appearance-none rounded-full bg-transparent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [&::-webkit-slider-thumb]:size-6 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-foreground [&::-webkit-slider-thumb]:shadow-md"
+          />
+        </div>
+      </div>
+    );
+  }
   return (
     <div role="radiogroup" aria-label={descriptor.label} className="flex flex-col gap-0.5">
       {locked ? (
@@ -556,6 +609,21 @@ export function ComposerEffortColumn(props: { traits: TraitsSelectionInput | nul
     props.traits && visibility
       ? columnControls(visibility.selectDescriptors, visibility.booleanDescriptors)
       : null;
+  if (picker.browse) {
+    return (
+      <div className="flex flex-col gap-1 [&:has(input[type=range])>button:first-child]:hidden">
+        <button
+          type="button"
+          className="flex items-center justify-center gap-1 rounded-md py-1 text-sm font-medium hover:bg-muted"
+          onClick={picker.browse}
+        >
+          {picker.modelLabel}
+          <ChevronRightIcon className="size-3" />
+        </button>
+        {props.traits && <EffortLevels traits={props.traits} />}
+      </div>
+    );
+  }
   return (
     <>
       {/* Matches the search row's box, so one rule runs across the top of the popup. */}
