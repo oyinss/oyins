@@ -123,4 +123,8 @@ it("the Favorites tab lists the environment's starred models, and a starred mode
         .getByRole("button", { name: "Remove from favorites" }),
     )
     .toBeInTheDocument();
+
+  await page.getByPlaceholder("Search models...").fill("GPT-5");
+  await expect.element(page.getByRole("option", { name: /GPT-5\.5/ })).toBeVisible();
+  await expect.element(page.getByRole("option", { name: /GPT-5\.4/ })).not.toBeInTheDocument();
 });
