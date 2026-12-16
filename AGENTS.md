@@ -164,3 +164,4 @@ Mouse-aware programs including tmux must continue receiving mouse events.
 Run the Ghostty surface tests after changes. Commit customizations before updating.
 Use t3update --local after resolving a merge or to rebuild without fetching.
 Leave the packaged Nightly install and its profile intact.
+For personal Arch builds, t3update sets T3_PERSONAL_GLIBC_CEILING from the host glibc version.
