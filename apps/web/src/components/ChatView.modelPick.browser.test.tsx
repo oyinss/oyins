@@ -83,3 +83,44 @@ it("a model picked for an existing thread reaches the server before any message 
     ),
   );
 });
+
+it("the Favorites tab lists the environment's starred models, and a starred model shows as starred", async () => {
+  const thread = {
+    ...threadWithHistory("thread-favorites", 1),
+    modelSelection: {
+      instanceId: ProviderInstanceId.make("codex"),
+      model: "gpt-5.4",
+      options: [],
+    },
+  };
+  using _environment = installFakeEnvironment([thread], {
+    acceptCommands: true,
+    settings: { favorites: [{ provider: "codex", model: "gpt-5.5" }] },
+  });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, {
+    // AppRoot brings its own router.
+    router: false,
+  });
+  await expect.element(page.getByText(`Answer 0 for ${thread.id}.`)).toBeVisible();
+
+  await page.getByRole("button", { name: /GPT-5\.4/ }).click();
+  await page.getByRole("button", { name: "Favorites" }).click();
+  await expect.element(page.getByRole("option", { name: /GPT-5\.5/ })).toBeVisible();
+  await expect.element(page.getByRole("option", { name: /GPT-5\.4/ })).not.toBeInTheDocument();
+
+  await expect
+    .element(
+      page
+        .getByRole("option", { name: /GPT-5\.5/ })
+        .getByRole("button", { name: "Remove from favorites" }),
+    )
+    .toBeInTheDocument();
+});

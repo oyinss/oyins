@@ -10625,11 +10625,8 @@
   "32cf7644d9c2ba41": "Domyślne",
   "ec8f64656b3d83a8": "Włączone",
   "5247616dc4bf5c38": "Wyłączone",
-  "d8f19562174b57a4": "Opcje",
-  "3fbd7249c987df12": "Wysiłek",
   "0ed645b93e33d0b7": "Szybki",
   "12cf096dc7f93d43": "Standardowy",
-  "1ed68d1bf9db2d7a": "Brak poziomów wysiłku",
   "c4a614427d045f96": "Anuluj",
   "b4707ca271ed6492": "Odrzuć",
   "bf587ec07350b1ba": "Zawsze zezwalaj w tej sesji",
@@ -25361,5 +25358,8 @@
   ],
   "1d39176684bf17b3": "Nie udało się wstawić instrukcji umiejętności. Wybierz kompletny, czytelny lokalny plik umiejętności.",
   "215ec8bfe5df602c": "Nadal trwa wstawianie instrukcji umiejętności do tej wiadomości.",
-  "3f03e263cdc77407": "Wyślij ponownie, gdy pojawią się w wersji roboczej."
+  "3f03e263cdc77407": "Wyślij ponownie, gdy pojawią się w wersji roboczej.",
+  "3a6cc2ccead5e6d8": "All models",
+  "b4143a13f7128a67": "Select model",
+  "846db57c25342778": "All models"
 }

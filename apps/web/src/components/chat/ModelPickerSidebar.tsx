@@ -2,7 +2,7 @@ import { Toolbar } from "@base-ui/react/toolbar";
 import { type ProviderInstanceId } from "@t3tools/contracts";
 import { memo, type Dispatch, type SetStateAction, useLayoutEffect, useRef, useState } from "react";
 import { msg, T, useMessages } from "gt-react";
-import { PlusIcon, StarIcon } from "lucide-react";
+import { LayersIcon, PlusIcon, StarIcon } from "lucide-react";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { cn } from "~/lib/utils";
@@ -137,12 +137,15 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
   );
 });
 
+export type ModelPickerFilterId = ProviderInstanceId | "favorites" | "all";
+
 export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
-  selectedInstanceId: ProviderInstanceId | "favorites";
-  onSelectInstance: (instanceId: ProviderInstanceId | "favorites") => void;
+  selectedInstanceId: ModelPickerFilterId;
+  onSelectInstance: (instanceId: ModelPickerFilterId) => void;
   onFocusSearch: () => void;
   instanceEntries: ReadonlyArray<ProviderInstanceEntry>;
   showFavorites?: boolean;
+  showAllModels?: boolean;
   disabledInstanceIds?: ReadonlySet<ProviderInstanceId>;
   selectableUnavailableInstanceIds?: ReadonlySet<ProviderInstanceId>;
   getDisabledInstanceTooltip?: (entry: ProviderInstanceEntry) => string;
@@ -227,6 +230,33 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
               </div>
               <div className="border-b border-border/70" aria-hidden="true" />
             </>
+          ) : null}
+
+          {props.showAllModels !== false ? (
+            <div className="relative w-full" data-model-picker-provider="all">
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Toolbar.Button
+                      className={RAIL_BUTTON_CLASS_NAME}
+                      onClick={() => props.onSelectInstance("all")}
+                      type="button"
+                      aria-label={m(msg("All models"))}
+                      aria-pressed={props.selectedInstanceId === "all"}
+                    >
+                      <LayersIcon className="size-5 shrink-0" aria-hidden />
+                    </Toolbar.Button>
+                  }
+                />
+                <TooltipPopup
+                  side={PICKER_TOOLTIP_SIDE}
+                  sideOffset={PICKER_TOOLTIP_SIDE_OFFSET}
+                  align="center"
+                >
+                  <T>All models</T>
+                </TooltipPopup>
+              </Tooltip>
+            </div>
           ) : null}
 
           {props.instanceEntries.map((entry) => (

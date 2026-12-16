@@ -9597,11 +9597,8 @@
   "32cf7644d9c2ba41": "Standard",
   "ec8f64656b3d83a8": "På",
   "5247616dc4bf5c38": "Av",
-  "d8f19562174b57a4": "Alternativ",
-  "3fbd7249c987df12": "Ansträngning",
   "0ed645b93e33d0b7": "Snabb",
   "12cf096dc7f93d43": "Standard",
-  "1ed68d1bf9db2d7a": "Inga ansträngningsnivåer",
   "c4a614427d045f96": "Avbryt",
   "b4707ca271ed6492": "Avböj",
   "bf587ec07350b1ba": "Tillåt alltid under den här sessionen",
@@ -23497,5 +23494,8 @@
   ],
   "1d39176684bf17b3": "Det gick inte att infoga färdighetens instruktioner. Välj en fullständig, läsbar lokal färdighetsfil.",
   "215ec8bfe5df602c": "Infogar fortfarande färdighetens instruktioner i det här meddelandet.",
-  "3f03e263cdc77407": "Skicka igen när de visas i utkastet."
+  "3f03e263cdc77407": "Skicka igen när de visas i utkastet.",
+  "3a6cc2ccead5e6d8": "All models",
+  "b4143a13f7128a67": "Select model",
+  "846db57c25342778": "All models"
 }
