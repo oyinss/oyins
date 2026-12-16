@@ -408,6 +408,18 @@ describe("GhosttyTerminalSurface visibility", () => {
     );
   }
 
+  it("middle-click pastes the system clipboard once on Linux without a selection", async () => {
+    const harness = createHarness();
+    const read = Promise.resolve("from clipboard");
+    vi.stubGlobal("navigator", { platform: "Linux x86_64", clipboard: { readText: () => read } });
+    await harness.create();
+    harness.pointer("pointerdown", 5, 4, {}, 1);
+    harness.pointer("pointerup", 5, 0, {}, 1);
+    await read;
+    await Promise.resolve();
+    expect(harness.onData.mock.calls).toEqual([["from clipboard"]]);
+  });
+
   it.each([
     { first: "native", platform: "MacIntel", chord: { metaKey: true } },
     { first: "clipboard", platform: "MacIntel", chord: { metaKey: true } },

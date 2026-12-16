@@ -1080,13 +1080,6 @@ export class GhosttyTerminalSurface {
     if (encoded.length > 0) this.options.onData(encoded);
   }
 
-  // The terminal selection is the only browser-readable PRIMARY-like buffer.
-  private pasteTerminalSelection(): void {
-    const selection = this.getSelection();
-    if (selection.length === 0) return;
-    void this.pasteFromClipboard(() => Promise.resolve(selection));
-  }
-
   hasSelection(): boolean {
     return this.core.selectionText().length > 0;
   }
@@ -1586,7 +1579,10 @@ export class GhosttyTerminalSurface {
     if (event.button === 1 && isMiddleClickPastePlatform()) {
       // Keep pointerdown uncancelled so compatibility mousedown activates the split pane.
       if (window.desktopBridge?.getPrimaryPasteEnabled?.() !== false) {
-        this.pasteTerminalSelection();
+        const clipboard = this.view.navigator.clipboard;
+        if (typeof clipboard?.readText === "function") {
+          void this.pasteFromClipboard(() => clipboard.readText().catch(() => ""));
+        }
       }
       return;
     }

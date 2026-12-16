@@ -155,3 +155,12 @@ Read the matching doc before changing code in that area; code review enforces th
 - No continuously repainting animations; they peg the GPU on high-refresh displays.
 - Security matters, but do not over-index on dev-mode or maintainer-only features. Read [SECURITY.md](SECURITY.md) before auditing or triaging reports.
 - If a rule here fights the task in front of you, say so loudly and get a human sign-off before breaking it.
+
+## Personal Linux build
+
+Keep the personal branch local. Merge upstream/main with t3update from Oynix.
+Preserve system clipboard paste on Linux middle-click outside mouse tracking.
+Mouse-aware programs including tmux must continue receiving mouse events.
+Run the Ghostty surface tests after changes. Commit customizations before updating.
+Use t3update --local after resolving a merge or to rebuild without fetching.
+Leave the packaged Nightly install and its profile intact.
