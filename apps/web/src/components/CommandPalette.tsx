@@ -523,7 +523,7 @@ function OpenCommandPaletteDialog(props: {
   // Entering or leaving browse mode remounts the input; carry the caret across it.
   const remountSelectionRef = useRef<PendingInputSelection | null>(null);
   function clearTypedHighlight(): void {
-    highlightClearedRef.current = true;
+    highlightClearedRef.current = currentView !== null || isActionsOnly;
     setHighlightedItemValue(null);
   }
   const clientSettings = useClientSettings(selectCommandPaletteClientSettings);
@@ -3724,7 +3724,12 @@ function OpenCommandPaletteDialog(props: {
         <CommandPaletteVirtualizedResults
           rows={resultRows.rows}
           listRef={resultListRef}
-          highlightedItemValue={highlightedItemValue}
+          highlightedItemValue={
+            highlightedItemValue ??
+            (autoHighlightsFirstRow && threadSearchQuery.length > 0
+              ? (resultRows.itemValues[0] ?? null)
+              : null)
+          }
           isActionsOnly={isActionsOnly}
           keybindings={keybindings}
           onExecuteItem={executeItem}

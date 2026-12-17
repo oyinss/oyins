@@ -141,8 +141,12 @@ describe("CommandPalette open intents", () => {
     });
     await using screen = await render(<CommandPalette>{null}</CommandPalette>);
 
-    openCommandPalette({ query: "Acme" });
-    await page.getByRole("option", { name: /Acme/ }).first().click();
+    openCommandPalette();
+    await userEvent.type(page.getByRole("combobox"), "Acme");
+    await expect
+      .element(page.getByRole("option", { name: /Acme/ }).first())
+      .toHaveAttribute("data-active", "true");
+    await userEvent.keyboard("{Enter}");
 
     await vi.waitFor(() => expect(screen.router?.state.location.pathname).toBe("/local/parent"));
   });
