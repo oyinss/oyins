@@ -3,7 +3,10 @@ import type { PromptUltrathink } from "./TraitsPicker";
 import type { ProviderInstanceEntry } from "../../providerInstances";
 import { type AppModelOption } from "../../modelSelection";
 import { useGT, useMessages } from "gt-react";
-import { CircleAlertIcon } from "lucide-react";
+import * as Schema from "effect/Schema";
+import { useLocalStorage } from "../../hooks/useLocalStorage";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { CircleAlertIcon, EyeIcon, EyeOffIcon } from "lucide-react";
 import { CompactComposerControlsMenu } from "./CompactComposerControlsMenu";
 import { ComposerControl } from "./ComposerControl";
 import {
@@ -145,6 +148,12 @@ export function ComposerControlsBar(props: {
   });
   const controlSize = composerControlsCollapsed ? "xs" : "sm";
   const gt = useGT();
+  const [modelHidden, setModelHidden] = useLocalStorage(
+    "t3code:composer-model-hidden",
+    false,
+    Schema.Boolean,
+  );
+  const visibilityLabel = modelHidden ? gt`Show model name` : gt`Hide model name`;
   const m = useMessages();
   const applyThreadModelPick = useApplyThreadModelPick();
   const applyRouteThreadModelPick = useStableCallback(() => applyThreadModelPick(routeThreadRef));
@@ -217,8 +226,9 @@ export function ComposerControlsBar(props: {
         MODEL_TRIGGER_STATES,
         composerControlsCollapsed ? "min-w-13 shrink text-xs!" : "min-w-13",
       )}
-      triggerSuffix={effort.suffix}
-      triggerDetail={effort.detail}
+      {...(modelHidden
+        ? { triggerLabel: gt`Model` }
+        : { triggerSuffix: effort.suffix, triggerDetail: effort.detail })}
       triggerShortcuts={
         pickerOwnsModeShortcut ? "composer.effort composer.mode" : "composer.effort"
       }
@@ -263,7 +273,27 @@ export function ComposerControlsBar(props: {
     </ComposerControl>
   ) : (
     <>
-      {composerModelPicker}
+      <div className="group/model-visibility flex min-w-0 items-center">
+        {composerModelPicker}
+        <SharedTooltipTrigger
+          label={visibilityLabel}
+          render={
+            <ComposerControl
+              type="button"
+              size={controlSize}
+              aria-label={visibilityLabel}
+              data-model-visibility-toggle
+              className={cn(
+                !modelHidden &&
+                  "pointer-fine:pointer-events-none pointer-fine:opacity-0 group-hover/model-visibility:pointer-events-auto group-hover/model-visibility:opacity-100 group-focus-within/model-visibility:pointer-events-auto group-focus-within/model-visibility:opacity-100",
+              )}
+              onClick={() => setModelHidden((hidden) => !hidden)}
+            />
+          }
+        >
+          {modelHidden ? <EyeOffIcon aria-hidden /> : <EyeIcon aria-hidden />}
+        </SharedTooltipTrigger>
+      </div>
 
       <>
         {restingBlockDefs.map((def, index) => {
