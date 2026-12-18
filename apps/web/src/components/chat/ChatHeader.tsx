@@ -284,6 +284,7 @@ export const ChatHeader = memo(function ChatHeader({
         className="size-3.5"
       />
       <MiddleTruncate
+        className="@max-[230px]/crumbs:hidden"
         data-slot="workspace-breadcrumb-text"
         value={activeProjectName ?? ""}
         showTitle={false}
@@ -306,7 +307,7 @@ export const ChatHeader = memo(function ChatHeader({
       >
         {activeProject ? (
           <>
-            <WorkspaceBreadcrumbItem className="shrink @max-[230px]/crumbs:hidden">
+            <WorkspaceBreadcrumbItem className="shrink @max-[230px]/crumbs:shrink-0">
               {onNewThreadInProject === undefined ? (
                 <SharedTooltipTrigger
                   render={
