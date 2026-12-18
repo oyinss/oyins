@@ -225,7 +225,7 @@ export function ComposerControlsBar(props: {
         "group/model-trigger",
         MODEL_TRIGGER_STATES,
         !modelHidden &&
-          "pointer-fine:group-hover/model-visibility:[&_[data-chat-provider-model-picker-icon]]:invisible pointer-fine:group-focus-within/model-visibility:[&_[data-chat-provider-model-picker-icon]]:invisible",
+          "pointer-fine:group-hover/model-visibility:[&_[data-chat-provider-model-picker-icon]]:invisible pointer-fine:group-has-[[data-model-visibility-toggle]:focus-visible]/model-visibility:[&_[data-chat-provider-model-picker-icon]]:invisible",
         composerControlsCollapsed ? "min-w-13 shrink text-xs!" : "min-w-13 pe-1",
       )}
       {...(modelHidden
@@ -288,7 +288,7 @@ export function ComposerControlsBar(props: {
               className={cn(
                 "order-first pointer-fine:w-6 pointer-fine:px-0",
                 !modelHidden &&
-                  "pointer-fine:group-has-[[data-chat-provider-model-picker-icon]]/model-visibility:absolute pointer-fine:start-0 pointer-fine:pointer-events-none pointer-fine:opacity-0 group-hover/model-visibility:pointer-events-auto group-hover/model-visibility:opacity-100 group-focus-within/model-visibility:pointer-events-auto group-focus-within/model-visibility:opacity-100",
+                  "pointer-fine:group-has-[[data-chat-provider-model-picker-icon]]/model-visibility:absolute pointer-fine:start-0 pointer-fine:pointer-events-none pointer-fine:opacity-0 group-hover/model-visibility:pointer-events-auto group-hover/model-visibility:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100",
               )}
               onClick={() => setModelHidden((hidden) => !hidden)}
             />
