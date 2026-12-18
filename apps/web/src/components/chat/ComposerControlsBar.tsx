@@ -3,8 +3,8 @@ import type { PromptUltrathink } from "./TraitsPicker";
 import type { ProviderInstanceEntry } from "../../providerInstances";
 import { type AppModelOption } from "../../modelSelection";
 import { useGT, useMessages } from "gt-react";
-import * as Schema from "effect/Schema";
-import { useLocalStorage } from "../../hooks/useLocalStorage";
+import { toggleModelName, useModelNameHidden } from "./modelNameVisibility";
+import { shortcutLabelForCommand } from "../../keybindings";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { CircleAlertIcon, EyeIcon, EyeOffIcon } from "lucide-react";
 import { CompactComposerControlsMenu } from "./CompactComposerControlsMenu";
@@ -148,11 +148,8 @@ export function ComposerControlsBar(props: {
   });
   const controlSize = composerControlsCollapsed ? "xs" : "sm";
   const gt = useGT();
-  const [modelHidden, setModelHidden] = useLocalStorage(
-    "t3code:composer-model-hidden",
-    false,
-    Schema.Boolean,
-  );
+  const modelHidden = useModelNameHidden();
+  const visibilityShortcut = shortcutLabelForCommand(keybindings, "composer.toggleModelName");
   const visibilityLabel = modelHidden ? gt`Show model name` : gt`Hide model name`;
   const m = useMessages();
   const applyThreadModelPick = useApplyThreadModelPick();
@@ -278,7 +275,9 @@ export function ComposerControlsBar(props: {
       <div className="group/model-visibility relative flex min-w-0 items-center">
         {composerModelPicker}
         <SharedTooltipTrigger
-          label={visibilityLabel}
+          label={
+            visibilityShortcut ? `${visibilityLabel} (${visibilityShortcut})` : visibilityLabel
+          }
           render={
             <ComposerControl
               type="button"
@@ -290,7 +289,7 @@ export function ComposerControlsBar(props: {
                 !modelHidden &&
                   "pointer-fine:group-has-[[data-chat-provider-model-picker-icon]]/model-visibility:absolute pointer-fine:start-0 pointer-fine:pointer-events-none pointer-fine:opacity-0 group-hover/model-visibility:pointer-events-auto group-hover/model-visibility:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100",
               )}
-              onClick={() => setModelHidden((hidden) => !hidden)}
+              onClick={toggleModelName}
             />
           }
         >

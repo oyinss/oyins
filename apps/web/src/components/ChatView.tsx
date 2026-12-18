@@ -455,6 +455,7 @@ import {
   hasCompactableConversation,
 } from "./ChatView.logic";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
+import { toggleModelName } from "./chat/modelNameVisibility";
 import { useComposerHandleContext } from "../composerHandleContext";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { assetEnvironment } from "../state/assets";
@@ -3375,6 +3376,9 @@ export default function ChatView(props: ChatViewProps) {
       ...terminalShortcuts,
       ...rightPanelShortcuts,
       ...threadLifecycleShortcuts,
+      "composer.toggleModelName": ({ event }) => {
+        if (!event.repeat) toggleModelName();
+      },
       "composer.focus": ({ event, terminalFocusOwner }) => {
         if (event.repeat) return;
         returnToDrawerThread.current = terminalFocusOwner === "drawer" ? activeThreadKey : null;
