@@ -338,6 +338,7 @@ function openIntentView(
         addonIcon: <PaletteIcon className={ADDON_ICON_CLASS} />,
         groups: [{ value: "themes", label: resolve(msg("Change theme")), items: [] }],
       };
+    case "threads":
     case "search":
     case "change-workspace-folder":
     case undefined:
@@ -530,7 +531,8 @@ function OpenCommandPaletteDialog(props: {
   const viewGeneration = useRef(0);
   const setQuery = (query: string) => dispatchSearch({ type: "query", query });
   const deferredQuery = useDeferredValue(query);
-  const isActionsOnly = deferredQuery.startsWith(">");
+  const threadsOnly = props.openIntent?.kind === "threads";
+  const isActionsOnly = !threadsOnly && deferredQuery.startsWith(">");
   const [highlightedItemValue, setHighlightedItemValue] = useState<string | null>(null);
   const [interactedSearchQuery, setInteractedSearchQuery] = useState<string | null>(null);
   const resultListRef = useRef<LegendListRef | null>(null);
@@ -917,7 +919,10 @@ function OpenCommandPaletteDialog(props: {
         )
       : "";
   const canBrowsePaths =
-    browseEnvironmentId !== null && !isRemoteProjectRepositoryStep && newProjectFlow === null;
+    !threadsOnly &&
+    browseEnvironmentId !== null &&
+    !isRemoteProjectRepositoryStep &&
+    newProjectFlow === null;
   const browsePath = getFilesystemBrowsePath(query, browseEnvironmentPlatform, canBrowsePaths);
   const isBrowsing = browsePath.isBrowsing;
   const browseDirectoryPath = browsePath.directoryPath;
@@ -1185,7 +1190,7 @@ function OpenCommandPaletteDialog(props: {
     isSearchFailed: isThreadSearchFailed,
   } = useCommandPaletteThreadItems({
     activeThread: activeThread ?? null,
-    threadSearchQuery,
+    threadSearchQuery: threadsOnly ? "" : threadSearchQuery,
     hasInteractedWithResults:
       threadSearchQuery.length > 0 && interactedSearchQuery === threadSearchQuery,
   });
@@ -1194,14 +1199,14 @@ function OpenCommandPaletteDialog(props: {
   const activeThreadValue = activeThread
     ? `thread:${activeThread.environmentId}:${activeThread.id}`
     : null;
-  const recentThreadItems = allThreadItems
-    .filter((item) => item.value !== activeThreadValue)
+  const orderedThreads = allThreadItems
+    .filter((item) => threadsOnly || item.value !== activeThreadValue)
     .toSorted(
       (left, right) =>
         (right.threadSearch ? threadRecentUse(right.threadSearch) : 0) -
         (left.threadSearch ? threadRecentUse(left.threadSearch) : 0),
-    )
-    .slice(0, RECENT_THREAD_LIMIT);
+    );
+  const recentThreadItems = orderedThreads.slice(0, RECENT_THREAD_LIMIT);
 
   const pushPaletteView = useStableCallback((view: CommandPaletteView): void => {
     viewGeneration.current += 1;
@@ -2224,10 +2229,12 @@ function OpenCommandPaletteDialog(props: {
     linkedThreadSearch?.linkedThreads !== undefined && deferredQuery === linkedThreadSearch.query;
   const searchedGroups = filterCommandPaletteGroups(
     {
-      activeGroups,
+      activeGroups: threadsOnly
+        ? [{ value: "threads", label: messages(msg("Threads")), items: orderedThreads }]
+        : activeGroups,
       query: deferredQuery,
-      isInSubmenu: currentView !== null,
-      ...(deferredQuery.trim().length > 0
+      isInSubmenu: threadsOnly || currentView !== null,
+      ...(!threadsOnly && deferredQuery.trim().length > 0
         ? {
             allOptions: {
               rootGroups,
@@ -3068,8 +3075,9 @@ function OpenCommandPaletteDialog(props: {
   const autoHighlightsFirstRow =
     !isBrowsing && !isRemoteProjectCloneFlow && newProjectFlow === null;
 
-  const inputPlaceholder =
-    workspaceFolder !== null
+  const inputPlaceholder = threadsOnly
+    ? gt`Search threads`
+    : workspaceFolder !== null
       ? gt`Choose a workspace folder`
       : newProjectFlow !== null
         ? gt`Project name`
@@ -3751,7 +3759,7 @@ function OpenCommandPaletteDialog(props: {
           listRef={resultListRef}
           highlightedItemValue={
             highlightedItemValue ??
-            (autoHighlightsFirstRow && threadSearchQuery.length > 0
+            (autoHighlightsFirstRow && (threadsOnly || threadSearchQuery.length > 0)
               ? (resultRows.itemValues[0] ?? null)
               : null)
           }

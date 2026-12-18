@@ -1,3 +1,5 @@
+import { compileResolvedKeybindingsConfig } from "@t3tools/shared/keybindings";
+import { installCommandPaletteCommands } from "../shortcuts/commandPaletteCommands";
 import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -211,4 +213,37 @@ describe("CommandPalette open intents", () => {
     await expect.element(option).toBeVisible();
     await expect.element(option.getByText("Remote")).toBeVisible();
   });
+});
+
+it("Ctrl+J searches only threads and opens the first matching session", async () => {
+  const project = makeProject("pisol");
+  setup({
+    projects: [project],
+    threads: ["Telesales", "Issue desk"].map((title) =>
+      makeThreadFixture({
+        title,
+        id: ThreadId.make(title.split(" ")[0]!),
+        projectId: project.id,
+        environmentId: project.environmentId,
+      }),
+    ),
+  });
+  await using screen = await render(<CommandPalette>{null}</CommandPalette>);
+  const bindings = compileResolvedKeybindingsConfig([{ key: "ctrl+j", command: "thread.search" }]);
+  using commands = new DisposableStack();
+  commands.defer(installCommandPaletteCommands(screen.router!, { keybindings: () => bindings }));
+  await userEvent.keyboard("{Control>}j{/Control}");
+  const input = page.getByPlaceholder("Search threads");
+  await expect.element(input).toBeVisible();
+  await expect.poll(() => page.getByRole("option").elements().length).toBe(2);
+  await userEvent.fill(input, "toggle theme");
+  await expect.element(page.getByRole("option")).not.toBeInTheDocument();
+  await userEvent.fill(input, "pisol");
+  await expect.poll(() => page.getByRole("option").elements().length).toBe(2);
+  await userEvent.fill(input, "telesales");
+  await expect
+    .element(page.getByRole("option", { name: /Telesales/ }))
+    .toHaveAttribute("data-active", "true");
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() => expect(screen.router?.state.location.pathname).toBe("/local/Telesales"));
 });
