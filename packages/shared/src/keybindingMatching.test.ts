@@ -102,6 +102,15 @@ describe("matchesKeybindingShortcut", () => {
     expect(matchesKeybindingShortcut(conflatedCtrlAltE, ctrlAltE, "Win32")).toBe(true);
   });
 
+  it("matches Ctrl+Shift+Space when Wayland sends an unidentified key", () => {
+    const modifiers = { ctrlKey: true, shiftKey: true };
+    const binding = { ...shortcut(" "), ...modifiers };
+    const press = event("Unidentified", { code: "Space", ...modifiers });
+
+    expect(matchesKeybindingShortcut(press, binding, "Linux")).toBe(true);
+    expect(matchesKeybindingShortcut({ ...press, code: "KeyA" }, binding, "Linux")).toBe(false);
+  });
+
   it("matches Ctrl+Numpad2 that Electron on Wayland reports as Unidentified", () => {
     const ctrl2 = { ...shortcut("2"), ctrlKey: true };
     const ctrlNumpad2 = event("Unidentified", { code: "Numpad2", ctrlKey: true });
