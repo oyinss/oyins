@@ -224,7 +224,9 @@ export function ComposerControlsBar(props: {
       triggerClassName={cn(
         "group/model-trigger",
         MODEL_TRIGGER_STATES,
-        composerControlsCollapsed ? "min-w-13 shrink text-xs!" : "min-w-13",
+        !modelHidden &&
+          "pointer-fine:group-hover/model-visibility:[&_[data-chat-provider-model-picker-icon]]:invisible pointer-fine:group-focus-within/model-visibility:[&_[data-chat-provider-model-picker-icon]]:invisible",
+        composerControlsCollapsed ? "min-w-13 shrink text-xs!" : "min-w-13 pe-1",
       )}
       {...(modelHidden
         ? { triggerLabel: gt`Model` }
@@ -273,7 +275,7 @@ export function ComposerControlsBar(props: {
     </ComposerControl>
   ) : (
     <>
-      <div className="group/model-visibility flex min-w-0 items-center">
+      <div className="group/model-visibility relative flex min-w-0 items-center">
         {composerModelPicker}
         <SharedTooltipTrigger
           label={visibilityLabel}
@@ -285,7 +287,7 @@ export function ComposerControlsBar(props: {
               data-model-visibility-toggle
               className={cn(
                 !modelHidden &&
-                  "pointer-fine:pointer-events-none pointer-fine:opacity-0 group-hover/model-visibility:pointer-events-auto group-hover/model-visibility:opacity-100 group-focus-within/model-visibility:pointer-events-auto group-focus-within/model-visibility:opacity-100",
+                  "pointer-fine:group-has-[[data-chat-provider-model-picker-icon]]/model-visibility:absolute pointer-fine:start-0 pointer-fine:w-6 pointer-fine:px-0 pointer-fine:pointer-events-none pointer-fine:opacity-0 group-hover/model-visibility:pointer-events-auto group-hover/model-visibility:opacity-100 group-focus-within/model-visibility:pointer-events-auto group-focus-within/model-visibility:opacity-100",
               )}
               onClick={() => setModelHidden((hidden) => !hidden)}
             />
