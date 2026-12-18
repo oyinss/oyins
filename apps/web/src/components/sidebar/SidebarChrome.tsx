@@ -1,3 +1,4 @@
+import { OyinsWordmark } from "../T3Wordmark";
 import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, SettingsIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
@@ -119,7 +120,7 @@ export function SidebarBrandWidthProbe({
       ref={observeWidth}
     >
       <div className="ml-[var(--workspace-titlebar-content-left)] flex gap-1">
-        <SidebarBrandMark />
+        <OyinsWordmark />
         {isElectron ? <div className="w-[calc(2*var(--workspace-titlebar-control-size))]" /> : null}
       </div>
     </div>
@@ -181,23 +182,8 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
       )}
       to="/"
     >
-      <SidebarBrandMark />
+      <OyinsWordmark />
     </Link>
-  );
-}
-
-function SidebarBrandMark() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 676 232" className="h-5 w-auto shrink-0">
-      <path
-        fill="var(--color-oyins-mark)"
-        d="M184 6Q178 1 168 1H78Q64 1 54 11L10 54Q0 64 0 78V153Q0 168 11 179L51 216L86 181Q82 180 78 176L55 154Q49 148 49 139V90Q49 81 55 75L78 53Q84 47 93 47H143Z M194 12L235 53Q244 62 244 76V152Q244 166 234 176L191 218Q182 227 168 227H78Q68 227 61 222L102 181H153Q162 181 169 174L190 154Q196 148 196 139V90Q196 81 190 75L166 52Q163 49 159 47Z M149 127L155 121Q157 120 159 122L178 141Q181 144 178 147L159 166Q157 168 155 166L149 161Q147 159 149 157L163 144L149 131Q147 129 149 127Z"
-      />
-      <path
-        fill="currentColor"
-        d="M258 57H292L324 137L354 57H387L334 190Q319 239 274 230L278 204Q299 208 304 192L308 172Z M399 57H430V174H399Z M397 28a17.5 17.5 0 1 0 35 0a17.5 17.5 0 1 0-35 0 M452 57H482V72C503 42 565 48 565 101V174H534V109C534 72 483 73 483 109V174H452Z M673 79L650 92C641 75 611 75 611 90C611 108 675 94 675 139C675 185 595 190 576 152L599 137C610 157 644 157 644 141C644 121 581 135 581 92C581 47 651 40 673 79Z"
-      />
-    </svg>
   );
 }
 
