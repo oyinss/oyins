@@ -573,6 +573,7 @@ const COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {
   "sidebar.toggle": msg("Sidebar: Toggle"),
   "navigation.back": msg("Navigation: Back"),
   "navigation.forward": msg("Navigation: Forward"),
+  "terminal.focus": msg("Terminal: Focus"),
   "terminal.toggle": msg("Terminal: Toggle"),
   "terminal.split": msg("Terminal: Split"),
   "terminal.splitVertical": msg("Terminal: Split Vertical"),

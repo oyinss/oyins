@@ -287,7 +287,11 @@ import { useWorktreeRepositoryChoices } from "../hooks/useWorktreeRepositoryChoi
 import { useRememberedWorktreeRepositories } from "../worktreeRepositoryChoiceStore";
 import { useActiveCopyReferenceReader } from "../hooks/useActiveCopyReferenceTarget";
 import { isPreviewFocused } from "../lib/previewFocus";
-import { getTerminalFocusOwner } from "../lib/terminalFocus";
+import {
+  focusActiveDrawerTerminal,
+  focusActivePanelTerminal,
+  getTerminalFocusOwner,
+} from "../lib/terminalFocus";
 import { draftModelSelectionApplies, threadHasStarted } from "../lib/chatThreadActions";
 import {
   deriveLogicalProjectKeyFromSettings,
@@ -3351,6 +3355,7 @@ export default function ChatView(props: ChatViewProps) {
     if (activeRightPanelSurface) closeRightPanelSurface(activeRightPanelSurface);
   });
 
+  const returnToDrawerThread = useRef<string | null>(null);
   const findStepRef = useChatShortcuts({
     enabled: activeThreadId !== null && !backgroundThread,
     embedded,
@@ -3370,7 +3375,22 @@ export default function ChatView(props: ChatViewProps) {
       ...terminalShortcuts,
       ...rightPanelShortcuts,
       ...threadLifecycleShortcuts,
-      "composer.focus": focusComposerStable,
+      "composer.focus": ({ event, terminalFocusOwner }) => {
+        if (event.repeat) return;
+        returnToDrawerThread.current = terminalFocusOwner === "drawer" ? activeThreadKey : null;
+        focusComposerStable();
+      },
+      "terminal.focus": ({ event }) => {
+        if (event.repeat || !activeThreadRef) return;
+        if (
+          activeRightPanelSurface?.kind === "terminal" &&
+          !(terminalUiState.terminalOpen && returnToDrawerThread.current === activeThreadKey)
+        ) {
+          focusActivePanelTerminal(activeThreadRef);
+        } else if (terminalUiState.terminalOpen) {
+          focusActiveDrawerTerminal(activeThreadRef);
+        }
+      },
       "rightPanel.close": ({ event }) => {
         if (!activeRightPanelSurface) return false;
         if (!event.repeat) closeActiveRightPanelSurfaceStable();
