@@ -127,4 +127,11 @@ it("the Favorites tab lists the environment's starred models, and a starred mode
   await page.getByPlaceholder("Search models...").fill("GPT-5");
   await expect.element(page.getByRole("option", { name: /GPT-5\.5/ })).toBeVisible();
   await expect.element(page.getByRole("option", { name: /GPT-5\.4/ })).not.toBeInTheDocument();
+
+  await page.getByRole("option", { name: /GPT-5\.5/ }).click();
+  await page.getByRole("button", { name: "GPT-5.5", exact: true }).click();
+  await expect
+    .element(page.getByRole("button", { name: "Favorites" }))
+    .toHaveAttribute("aria-pressed", "true");
+  await expect.element(page.getByRole("option", { name: /GPT-5\.4/ })).not.toBeInTheDocument();
 });

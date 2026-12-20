@@ -1,3 +1,5 @@
+import * as Schema from "effect/Schema";
+import { readLocalStorageValue, writeLocalStorageValue } from "~/hooks/useLocalStorage";
 import { T, useGT, useLocale, useMessages, plural, part } from "gt-react";
 import { useLegendListRef } from "~/hooks/useLegendListRef";
 import {
@@ -440,15 +442,19 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       activeEntry,
       modelOptionsByInstance.get(props.activeInstanceId) ?? [],
     );
+  const filterKey = `t3code:model-picker-filter:${props.environmentId}`;
   const [selectedInstanceId, setSelectedInstanceId] = useState<ModelPickerFilterId>(() => {
-    if (
-      props.lockedProvider !== null ||
-      activeInstanceHasSelectableUnavailableModel ||
-      activeInstanceNeedsSetup
-    ) {
+    if (activeInstanceHasSelectableUnavailableModel || activeInstanceNeedsSetup) {
       return props.activeInstanceId;
     }
-    return "all";
+    const saved = readLocalStorageValue(filterKey, "all", Schema.String);
+    if (saved === "favorites") return "favorites";
+    if (props.lockedProvider !== null) return props.activeInstanceId;
+    return (
+      instanceEntries.find(
+        (entry) => entry.instanceId === saved && isProviderInstancePickerVisible(entry),
+      )?.instanceId ?? "all"
+    );
   });
   const { scanning: workspaceModelsScanning } = useProviderWorkspaceSnapshotRefresh({
     environmentId: props.environmentId,
@@ -488,6 +494,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
 
   const handleSelectInstance = (instanceId: ModelPickerFilterId) => {
     setSelectedInstanceId(instanceId);
+    writeLocalStorageValue(filterKey, instanceId, "all", Schema.String);
     // Focusing the search on touch raises the on-screen keyboard on every provider tap.
     if (view.matchMedia("(pointer: coarse)").matches) return;
     view.requestAnimationFrame(() => {
