@@ -6,7 +6,8 @@ import { useGT, useMessages } from "gt-react";
 import { toggleModelName, useModelNameHidden } from "./modelNameVisibility";
 import { shortcutLabelForCommand } from "../../keybindings";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { CircleAlertIcon, EyeIcon, EyeOffIcon } from "lucide-react";
+import { T3Wordmark as OyinsLogo } from "../T3Wordmark";
+import { CircleAlertIcon, EyeIcon } from "lucide-react";
 import { CompactComposerControlsMenu } from "./CompactComposerControlsMenu";
 import { ComposerControl } from "./ComposerControl";
 import {
@@ -293,7 +294,7 @@ export function ComposerControlsBar(props: {
             />
           }
         >
-          {modelHidden ? <EyeOffIcon aria-hidden /> : <EyeIcon aria-hidden />}
+          {modelHidden ? <OyinsLogo aria-hidden className="size-4" /> : <EyeIcon aria-hidden />}
         </SharedTooltipTrigger>
       </div>
 
