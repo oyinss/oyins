@@ -1,7 +1,13 @@
 import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { deadlineAfter } from "@t3tools/client-runtime/clock";
-import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { takeStartupThread } from "../desktopResume";
+import { buildThreadRouteParams } from "../threadRoutes";
+import {
+  scopeProjectRef,
+  scopeThreadRef,
+  scopedThreadKey,
+} from "@t3tools/client-runtime/environment";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -89,6 +95,30 @@ function IndexDraftLanding() {
       return;
     }
     startedAttemptRef.current = attempt;
+    const saved = takeStartupThread();
+    const last =
+      saved &&
+      threads.find(
+        (thread) =>
+          thread.archivedAt === null &&
+          scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)) === saved &&
+          projects.some(
+            (project) =>
+              project.environmentId === thread.environmentId &&
+              project.id === thread.projectId &&
+              project.archivedAt == null,
+          ),
+      );
+    if (last) {
+      void router
+        .navigate({
+          to: "/$environmentId/$threadId",
+          params: buildThreadRouteParams(scopeThreadRef(last.environmentId, last.id)),
+          replace: true,
+        })
+        .catch(() => setStartState((state) => ({ ...state, failed: true })));
+      return;
+    }
     void handleNewThread(projectRef, { replace: true })
       .then((opened) => {
         if (opened === null) {
@@ -98,7 +128,7 @@ function IndexDraftLanding() {
       .catch(() => {
         setStartState((state) => ({ ...state, failed: true }));
       });
-  }, [attempt, handleNewThread, mostRecentProject]);
+  }, [attempt, handleNewThread, mostRecentProject, projects, router, threads]);
 
   if (mostRecentProject !== null) {
     return startState.failed ? (

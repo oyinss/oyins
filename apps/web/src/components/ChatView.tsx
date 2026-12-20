@@ -238,6 +238,7 @@ import {
   selectCanvasMeasurements,
 } from "./chat/canvasStore";
 import { usePreviewSession } from "./preview/usePreviewSession";
+import { DesktopTabResume } from "./preview/DesktopTabResume";
 
 import {
   previewMiniPlayerSourceKey,
@@ -4780,7 +4781,17 @@ export default function ChatView(props: ChatViewProps) {
             </div>
 
             {canOperatePreview && activeThreadRef && activeEnvironmentServerBrowser ? (
-              <PreviewSessionSync threadRef={activeThreadRef} />
+              <>
+                <PreviewSessionSync threadRef={activeThreadRef} />
+                {isElectron &&
+                !embedded &&
+                !poppedOut &&
+                !backgroundThread &&
+                isServerThread &&
+                primaryEnvironment?.environmentId === activeThreadRef.environmentId ? (
+                  <DesktopTabResume key={activeThreadKey} threadRef={activeThreadRef} />
+                ) : null}
+              </>
             ) : null}
             {activeThreadRef && shownPreviewMiniPlayer && !embedded ? (
               <ThreadPreviewMiniPlayerHost
