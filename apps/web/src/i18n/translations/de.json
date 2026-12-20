@@ -7425,6 +7425,7 @@
   "f1f3d81d2a97f0ed": "Wird initialisiert...",
   "463a465f7da99e88": "Git initialisieren",
   "f138b297bd462725": "Optionen für Git-Aktionen",
+  "2f138fe15b316411": "Summen werden geladen",
   "52a49c91029053f0": "Ordner",
   "49ab62abc64e7594": "Standard-Branch",
   "105f99a4e5b6c362": "Dateien",
@@ -10129,7 +10130,6 @@
   "1b701d046029f013": "Datei kann nicht im Browser geöffnet werden",
   "e302f2ff8b95e12b": "Relativer Pfad konnte nicht kopiert werden",
   "62464c2e857ca14f": "Vollständiger Pfad konnte nicht kopiert werden",
-  "b0f0eb1ac68d5dc8": "Zwischenablage-API nicht verfügbar.",
   "c0da2587fc795ced": "Medienvorschau",
   "ca22903258f8a238": "Im integrierten Browser öffnen",
   "46377bad527326ed": "Herunterladen",
@@ -11290,6 +11290,7 @@
       }
     }
   ],
+  "08e4f118ba567126": "Warten auf den nächsten Versuch",
   "46119b67f9a0235a": ["Wird ", ["time"], " fortgesetzt"],
   "d476966d0432c477": ["Wurde ", ["time"], " zurückgesetzt"],
   "48ccf4190b671dc7": ["Wird ", ["time"], " zurückgesetzt"],
@@ -12871,6 +12872,7 @@
   "6040bfe66c32b5d2": "Abfrage des Arbeitsbereichs fehlgeschlagen.",
   "ba30c99f384b47e2": ["'", ["path"], "' existiert nicht."],
   "889dc706634b035f": "Ordner kann nicht geladen werden.",
+  "fd0322cdd77dacec": "Dateidownload wird vorbereitet…",
   "5b1c5de444b1e917": "Datei konnte nicht heruntergeladen werden",
   "d498e8e9a32fe62b": "Der Server ist nicht erreichbar.",
   "0f6d03b1323bca27": "Etwas ist schiefgelaufen. Versuche es erneut.",
@@ -13776,7 +13778,17 @@
   "ec4bf0bce12d6b9c": "Wird verknüpft...",
   "3e42814d5a07cf27": "Verknüpfen",
   "2fa87a620c5db1e0": "Pull Request verknüpfen",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " möchte mergen in ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " möchte mergen in ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Maintainer-Zugriff konnte nicht gespeichert werden",
   "0132728080519974": [
     [
@@ -15355,7 +15367,14 @@
   "90084d8fffa782d8": "Von dir verknüpft",
   "d7ed527e069220cf": "Aus diesem Thread erstellt",
   "8f6d43742110dd63": "Vom Agenten verknüpft",
-  "a3d03da7c8b9912e": ["verknüpft", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "verknüpft",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Im Stack gefunden",
   "edd5611a96a67013": "Verworfen",
   "3d6039f3e56f6448": "Warte auf Status des Hosts",
@@ -15384,10 +15403,24 @@
   "5f029a6440de2840": "Verknüpfte Elemente nicht verfügbar",
   "f4c3f09d10b451b3": "Die Umgebung des Threads ist nicht verfügbar.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " verknüpft"], "other": [["count"], " verknüpft"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " verknüpft"],
+        "other": [["count"], " verknüpft"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " offen"], "other": [["count"], " offen"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " offen"],
+        "other": [["count"], " offen"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Beobachtet: Der Agent wird geweckt, wenn Checks fertig sind, jemand kommentiert oder der Branch Konflikte hat",
   "15a560968264b0ed": "Öffnen",
@@ -16087,7 +16120,16 @@
   "e05df18a60c4310e": "Gemeinsame Richtlinie",
   "1a242d5421628927": "Steuert, ob Hintergrundarbeit laufen darf, nachdem ein abonniertes Intervall ausgelöst wurde.",
   "77fdf9a4e5c0285d": "Status der Remote-Branches im Hintergrund aktualisieren.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "Sekunde", "other": "Sekunden" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Sekunde",
+        "other": "Sekunden"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervall für Anbieterzustand",
   "bae66b38e31db722": "Verfügbarkeit, Versionen und Anmeldestatus der Anbieter aktualisieren. Aktualisierungen des Modellkatalogs folgen den Update-Prüfungen der Anbieter.",
   "4105164e21ea3baf": "Energiemonitor des Hosts",
@@ -17529,7 +17571,6 @@
   "ce5ca2a15e248983": "Letzte Threads: Vorheriger",
   "1f7a97cb2d7aeefd": "Navigation: Zurück",
   "c772c85d5f2f8eea": "Navigation: Vorwärts",
-  "7d84cd9ce9fd253c": "Terminal: Fokussieren",
   "4cedf35251137750": "Terminal: Umschalten",
   "531243900e6d013a": "Terminal: Teilen",
   "bd7dc52acd6d47d5": "Terminal: Vertikal teilen",
@@ -17556,8 +17597,6 @@
   "29da4b42e31e8c18": "Design: Auswählen",
   "3c179a2c2a4a2564": "Darstellung: Wechseln",
   "5e3be85aabbe71d4": "Design-Editor: Umschalten",
-  "3007eef2f967b4b7": "Modellnamen ein- oder ausblenden",
-  "07557723efea45f1": "Chat-Eingabe fokussieren",
   "54875d6deb404711": "Eingabefeld: Ablegen",
   "b0b7de4348cbbed4": "Eingabefeld: Host",
   "2b3e2ac45686413a": "Eingabefeld: Host wechseln",
@@ -17638,6 +17677,7 @@
   "7654e172ff3b2511": "Tastenkürzel konnte nicht entfernt werden",
   "f8c163a469780599": "Das Tastenkürzel wurde nicht entfernt.",
   "0d1271defa812dae": "keybindings.json öffnen",
+  "7baeba88b961ec4c": "Umgebungsweite Einstellung. Wähle „Alle Projekte“, um sie zu ändern.",
   "ba861fd9cbf4595e": "Verbinde eine Umgebung, um Tastenkürzel zu ändern.",
   "d2579ef5c9a5da83": "Diese Verbindung kann Tastenkürzel anzeigen, aber nicht ändern.",
   "64b7e0256ef5677d": "T3 Code erkennt diese Bedingung noch nicht. Sie kann trotzdem gespeichert werden, greift aber möglicherweise nicht, sofern die Laufzeit sie nicht bereitstellt.",
@@ -19056,7 +19096,7 @@
     ", um seine Geheimnisanbieter zu verwalten."
   ],
   "13d4f258e93f1dc1": "Verbinde eine Umgebung, um die Geheimnisanbieter zu verwalten, aus denen ihre Anbietervariablen lesen.",
-  "88466f5a03be2419": "Umgebungsweite Einstellung. Wähle eine Umgebung, um sie zu ändern.",
+  "613ad09677b05c45": "Umgebungsweite Einstellung. Wähle „Alle Projekte“, um sie zu ändern.",
   "086f5a6d6476d383": [
     {
       "i": 1,
@@ -21257,7 +21297,6 @@
   "e84e6c201ab89df1": "Auf übernommenen Wert zurücksetzen",
   "ee3a7b625ec7399d": "Dieser Verbindung fehlt die Berechtigung, Einstellungen in der primären Umgebung zu ändern.",
   "68449937bfdab97c": "Verbinde die ausgewählte Umgebung erneut, um diese Einstellung zu ändern.",
-  "2e31de228d8d4aa6": "Umgebungsweite Einstellung. Wähle eine Umgebung, um sie zu ändern.",
   "ef28651b439c7ef2": "Auf diesem Gerät gespeichert. Wähle „Alle Projekte“, um sie zu ändern.",
   "4bec371d2bc40155": "Unterschiedlich in den ausgewählten Umgebungen",
   "3e5dfaef8d5cc08a": "Für dieses Projekt überschrieben",
@@ -23799,16 +23838,26 @@
   "a0a40e4f3b7652dd": [["label"], ": Einträge"],
   "6bfbb7478e35f0f6": "Wörterbuch",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" über ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " über ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Die Skill-Anweisungen konnten nicht eingefügt werden. Wähle eine vollständige, lesbare lokale Skill-Datei.",
   "c626556267b04869": "Das Diktat wurde nicht gesendet. Sichere oder entferne die Schlüssel im ursprünglichen Entwurf und sende ihn erneut.",
   "215ec8bfe5df602c": "Die Skill-Anweisungen werden noch in diese Nachricht eingefügt.",
   "3f03e263cdc77407": "Sende erneut, sobald sie im Entwurf erscheinen.",
-  "3a6cc2ccead5e6d8": "All models",
-  "b4143a13f7128a67": "Select model",
-  "846db57c25342778": "All models",
   "1774ab1bf4f8947d": "Gemeinsame Panelbreite",
   "0a29678f5952bd2d": "rechts Seite Panel Diff Änderungen Browser Größe anpassen alle jeder Threads",
   "b782e83d7a9d58a7": "In jedem Thread dieselbe Breite für das rechte Panel verwenden. Wenn deaktiviert, behält jeder Thread seine eigene Breite.",
@@ -23827,11 +23876,21 @@
     " in den Versionskontrolle-Einstellungen."
   ],
   "a21254b9f28477f8": [["label"], " Konto für ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Standard (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Standard (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Standard",
   "9074ac3bf0bf490a": [
     "Diese Anmeldung ist nicht mehr angemeldet, daher verwendet ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " das Standardkonto."
   ],
   "4e1b110c75783939": "Überschreibung entfernen",
@@ -23847,6 +23906,13 @@
   "4b0d04596075e4c8": "Jedes Repository verwendet das Standardkonto. Füge eine Überschreibung hinzu, um für einen Besitzer oder ein Repository eine andere Anmeldung zu verwenden.",
   "1c62629150f90c20": "Alle Repositorys dieses Besitzers",
   "d474542c17ada902": "Überschreibung hinzufügen",
+  "8077d6efcae6cf94": "Issues werden geladen",
+  "7d84cd9ce9fd253c": "Terminal: Fokussieren",
+  "3007eef2f967b4b7": "Modellnamen ein- oder ausblenden",
+  "07557723efea45f1": "Chat-Eingabe fokussieren",
+  "3a6cc2ccead5e6d8": "All models",
+  "b4143a13f7128a67": "Select model",
+  "846db57c25342778": "All models",
   "673e2091fff2c855": "Modellnamen anzeigen",
   "898797e2a2c6f0e1": "Modellnamen ausblenden"
 }
