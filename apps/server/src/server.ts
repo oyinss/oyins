@@ -891,13 +891,13 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
     Layer.provideMerge(Layer.merge(EnvironmentTheme.layer, HomeWidgets.layer)),
   )
   .pipe(
-    // Built before ExecutionProfile and ServerSettings so its profile lookup receives them.
-    Layer.provideMerge(Layer.mergeAll(layerTerminal, layerPreview, layerDevice)),
-    Layer.provideMerge(layerServerSettings),
-    Layer.provideMerge(ExecutionProfile.layer),
     Layer.provideMerge(layerSourceControlProviderRegistry),
     Layer.provideMerge(layerGit),
     Layer.provideMerge(layerVcs),
+    // Git project setup consumes TerminalManager, which needs settings and execution profiles.
+    Layer.provideMerge(Layer.mergeAll(layerTerminal, layerPreview, layerDevice)),
+    Layer.provideMerge(layerServerSettings),
+    Layer.provideMerge(ExecutionProfile.layer),
     Layer.provideMerge(HistoryReads.layer.pipe(Layer.provideMerge(layerPersistence))),
     Layer.provideMerge(Layer.mergeAll(Keybindings.layer, UsageLimitSources.layer)),
     Layer.provideMerge(ProviderRegistry.layer),
