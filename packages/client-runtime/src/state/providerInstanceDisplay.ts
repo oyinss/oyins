@@ -163,8 +163,19 @@ export function providerInstanceTabMetrics(iconSize: number) {
 
 interface ProviderInstanceBadgeEntry {
   readonly driverKind: ProviderDriverKind;
+  readonly displayName?: string | undefined;
   readonly acpRegistryAgentId?: string | undefined;
   readonly enabled: boolean;
+}
+
+/** A badge that just spells the provider's own label repeats the logo. */
+export function providerInstanceBadgeRepeatsLabel(input: {
+  readonly driverKind: ProviderDriverKind;
+  readonly displayName?: string | undefined;
+}): boolean {
+  const label = PROVIDER_DISPLAY_NAMES[input.driverKind];
+  if (!label || !input.displayName) return false;
+  return providerInstanceInitials(input.displayName).toLowerCase() === label.toLowerCase();
 }
 
 /** Instances whose logos look alike, so only their badges tell them apart. */
@@ -181,10 +192,12 @@ export function shouldShowInstanceBadge(
   entry: ProviderInstanceBadgeEntry & { readonly accentColor?: string | undefined },
   entries: Iterable<ProviderInstanceBadgeEntry>,
 ): boolean {
-  if (normalizeProviderAccentColor(entry.accentColor)) return true;
   let sharedProviderCount = 0;
   for (const candidate of entries) {
     if (isBadgeSibling(entry, candidate) && ++sharedProviderCount > 1) return true;
   }
-  return false;
+  return (
+    normalizeProviderAccentColor(entry.accentColor) !== undefined &&
+    !providerInstanceBadgeRepeatsLabel(entry)
+  );
 }

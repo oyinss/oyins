@@ -3,6 +3,7 @@ import { type CSSProperties, memo } from "react";
 import {
   normalizeProviderAccentColor,
   providerAccentForegroundColor,
+  providerInstanceBadgeRepeatsLabel,
   providerInstanceGlyphs,
   providerInstanceInitials,
   providerInstanceTabMetrics,
@@ -139,8 +140,15 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
   const placement = props.badgePlacement ?? (compact ? "inline" : "overlap");
   const corner = placement === "corner";
   const inline = placement === "inline";
+  const badgeText = props.badgeText ?? providerInstanceInitials(props.displayName);
+  const repeatsProviderLabel =
+    props.badgeText === undefined &&
+    providerInstanceBadgeRepeatsLabel({
+      driverKind: props.driverKind,
+      displayName: props.displayName,
+    });
   const initialsTab =
-    !isCustomEndpoint && props.showBadge && badgeContent === "initials" ? (
+    !isCustomEndpoint && props.showBadge && badgeContent === "initials" && !repeatsProviderLabel ? (
       <span
         className={cn(
           "pointer-events-none z-30 flex shrink-0 items-center justify-center font-bold leading-none tracking-wide whitespace-nowrap",
@@ -171,7 +179,7 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
         }}
         aria-hidden
       >
-        {props.badgeText ?? providerInstanceInitials(props.displayName)}
+        {badgeText}
       </span>
     ) : null;
 
@@ -226,7 +234,7 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
             iconClassName,
           )}
         >
-          {props.badgeText ?? providerInstanceInitials(props.displayName)}
+          {badgeText}
         </span>
       )}
       {initialsTab}

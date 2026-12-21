@@ -8,6 +8,7 @@ import {
   resolveDefaultProviderModelSelection,
   resolveProviderInstanceInitials,
   resolveSelectableProviderInstance,
+  shouldShowInstanceBadge,
 } from "./providerInstances";
 
 function provider(input: {
@@ -341,6 +342,32 @@ describe("resolveDefaultProviderModelSelection", () => {
         null,
       ),
     ).toBeNull();
+  });
+});
+
+describe("shouldShowInstanceBadge", () => {
+  const pi = (instanceId: string, displayName: string, accentColor?: string) =>
+    provider({
+      provider: ProviderDriverKind.make("pi"),
+      instanceId,
+      displayName,
+      ...(accentColor ? { accentColor } : {}),
+    });
+
+  it("hides an initials badge that only repeats the provider label", () => {
+    const entries = deriveProviderInstanceEntries([pi("pi", "Pi", "#152c5e")]);
+    expect(entries.map((entry) => shouldShowInstanceBadge(entry, entries))).toEqual([false]);
+  });
+
+  it("keeps badges for multiple instances or a distinct instance name", () => {
+    const siblings = deriveProviderInstanceEntries([
+      pi("pi", "Pi", "#152c5e"),
+      pi("pi_work", "Pi", "#2563eb"),
+    ]);
+    expect(siblings.map((entry) => shouldShowInstanceBadge(entry, siblings))).toEqual([true, true]);
+
+    const custom = deriveProviderInstanceEntries([pi("pi_work", "Pi Work", "#152c5e")]);
+    expect(custom.map((entry) => shouldShowInstanceBadge(entry, custom))).toEqual([true]);
   });
 });
 
