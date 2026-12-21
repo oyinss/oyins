@@ -63,6 +63,7 @@ import {
 import {
   useEnvironmentModelPreferences,
   useToggleEnvironmentModelFavorite,
+  useUpdateEnvironmentModelPreferences,
 } from "~/hooks/useSettings";
 import { announce } from "~/lib/announce";
 import { cn } from "~/lib/utils";
@@ -486,6 +487,21 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   const serverKeybindings = useAtomValue(primaryServerKeybindingsAtom);
   const keybindings = providedKeybindings ?? serverKeybindings;
   const [searchHeight, setSearchHeight] = useState(0);
+  const savePreferences = useUpdateEnvironmentModelPreferences(props.environmentId);
+  const favoriteRanks = new Map(
+    favorites.map(
+      (favorite, index) => [modelPickerModelKey(favorite.provider, favorite.model), index] as const,
+    ),
+  );
+  const moveFavorite = (source: string, target: string) => {
+    const from = favoriteRanks.get(source);
+    const to = favoriteRanks.get(target);
+    if (from === undefined || to === undefined || from === to) return;
+    const reordered = [...favorites];
+    const [moved] = reordered.splice(from, 1);
+    reordered.splice(to, 0, moved!);
+    void savePreferences({ favorites: reordered });
+  };
   const toggleFavorite = useToggleEnvironmentModelFavorite(props.environmentId);
 
   const focusSearchInput = () => {
@@ -726,11 +742,15 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       }));
     }
 
+    if (selectedInstanceId === "favorites") {
+      const rank = (item: ModelPickerItem) =>
+        favoriteRanks.get(modelPickerModelKey(item.instanceId, item.slug)) ?? Infinity;
+      return result.toSorted((a, b) => rank(a) - rank(b));
+    }
     return sortProviderModelItems(result, {
       favoriteModelKeys: favoritesSet,
-      groupFavorites: selectedInstanceId !== "favorites",
-      instanceOrder:
-        selectedInstanceId === "favorites" || selectedInstanceId === "all" ? instanceOrder : [],
+      groupFavorites: true,
+      instanceOrder: selectedInstanceId === "all" ? instanceOrder : [],
     });
   })();
 
@@ -1232,6 +1252,9 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                     unavailable={model.isUnavailable === true}
                     jumpLabel={modelJumpLabelByKey.get(modelKey) ?? null}
                     disabledReason={disabledReason}
+                    onMoveFavorite={
+                      selectedInstanceId === "favorites" && !isSearching ? moveFavorite : undefined
+                    }
                     onToggleFavorite={toggleFavorite}
                   />
                 );

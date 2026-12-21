@@ -1,6 +1,6 @@
 import { type ProviderDriverKind, type ProviderInstanceId } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
-import { memo } from "react";
+import { memo, useState } from "react";
 import { CheckIcon, StarIcon } from "lucide-react";
 import { getDisplayModelName } from "./providerIconUtils";
 import { ComboboxItem } from "../ui/combobox";
@@ -11,6 +11,8 @@ import { cn } from "~/lib/utils";
 import { modelPickerModelKey } from "./modelPickerKeys";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+
+const FAVORITE_DRAG_TYPE = "application/x-t3-favorite-model";
 
 function providerSubtitle(providerDisplayName: string, subProvider: string | undefined): string {
   const sub = subProvider?.trim();
@@ -40,6 +42,7 @@ export const ModelListRow = memo(function ModelListRow(props: {
   unavailable?: boolean;
   jumpLabel?: string | null;
   disabledReason?: string | null;
+  onMoveFavorite: ((source: string, target: string) => void) | undefined;
   onToggleFavorite: (instanceId: ProviderInstanceId, slug: string) => void;
 }) {
   const gt = useGT();
@@ -51,16 +54,53 @@ export const ModelListRow = memo(function ModelListRow(props: {
   const displayName = getDisplayModelName(model);
   const subtitle = providerSubtitle(props.providerDisplayName, props.subProvider);
 
+  const key = modelPickerModelKey(props.instanceId, props.slug);
+  const [dropTarget, setDropTarget] = useState(false);
   const row = (
     <ComboboxItem
       hideIndicator
       selectedFill={false}
       index={props.index}
-      value={modelPickerModelKey(props.instanceId, props.slug)}
+      value={key}
+      draggable={Boolean(props.onMoveFavorite && !props.disabledReason)}
+      onPointerDownCapture={(event) => {
+        if (props.onMoveFavorite && event.pointerType === "mouse") event.preventBaseUIHandler();
+      }}
+      onMouseDown={(event) => {
+        if (props.onMoveFavorite) event.preventBaseUIHandler();
+      }}
+      onMouseUp={(event) => {
+        if (props.onMoveFavorite) event.preventBaseUIHandler();
+      }}
+      onDragStart={(event) => {
+        if (!props.onMoveFavorite || (event.target as Element).closest("button")) {
+          event.preventDefault();
+          return;
+        }
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData(FAVORITE_DRAG_TYPE, key);
+        event.stopPropagation();
+      }}
+      onDragOver={(event) => {
+        if (!props.onMoveFavorite || !event.dataTransfer.types.includes(FAVORITE_DRAG_TYPE)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        event.dataTransfer.dropEffect = "move";
+        setDropTarget(true);
+      }}
+      onDragLeave={() => setDropTarget(false)}
+      onDrop={(event) => {
+        if (!props.onMoveFavorite || !event.dataTransfer.types.includes(FAVORITE_DRAG_TYPE)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        setDropTarget(false);
+        props.onMoveFavorite(event.dataTransfer.getData(FAVORITE_DRAG_TYPE), key);
+      }}
       disabled={Boolean(props.disabledReason)}
-      accent={props.isSelected}
+      accent={props.isSelected || dropTarget}
       className={cn(
         "group relative w-full !min-w-0 max-w-full cursor-pointer items-start",
+        props.onMoveFavorite && "cursor-grab active:cursor-grabbing",
         props.disabledReason &&
           "data-disabled:pointer-events-auto data-disabled:cursor-not-allowed",
       )}
