@@ -3746,6 +3746,12 @@ export const layerWithOptions = (
               const activeExecutionProfile = yield* ExecutionProfile.resolveActiveExecutionProfile(
                 executionProfileService,
                 input.threadId,
+                {
+                  ...(Option.isSome(serverSettings)
+                    ? { serverSettings: serverSettings.value }
+                    : {}),
+                  projectionStore,
+                },
               );
               const key = sessionKey(input.providerSessionId);
               let existing = (yield* Ref.get(sessions)).get(key);

@@ -81,6 +81,7 @@ import packageJson from "../../package.json" with { type: "json" };
 import * as ServerConfig from "../config.ts";
 import { writeTerminalBrowserCommand } from "./browserCommand.ts";
 import * as ExecutionProfile from "../executionProfile.ts";
+import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import {
   mergeProviderInstanceEnvironment,
   withVendorCliInstallPath,
@@ -2319,6 +2320,12 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
   const context = yield* Effect.context<never>();
   const runFork = Effect.runForkWith(context);
   const executionProfileService = yield* ExecutionProfile.getExecutionProfileService;
+  const executionProfileSettings = yield* Effect.serviceOption(
+    ServerSettings.ServerSettingsService,
+  );
+  const executionProfileProjectionStore = yield* Effect.serviceOption(
+    ProjectionStore.ProjectionStoreV2,
+  );
 
   const logsDir = options.logsDir;
   const historyLineLimit = options.historyLineLimit ?? DEFAULT_HISTORY_LINE_LIMIT;
@@ -4133,6 +4140,14 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
       const activeExecutionProfile = yield* ExecutionProfile.resolveActiveExecutionProfile(
         executionProfileService,
         input.threadId,
+        {
+          ...(Option.isSome(executionProfileSettings)
+            ? { serverSettings: executionProfileSettings.value }
+            : {}),
+          ...(Option.isSome(executionProfileProjectionStore)
+            ? { projectionStore: executionProfileProjectionStore.value }
+            : {}),
+        },
       );
       const session: TerminalSessionState = {
         threadId: input.threadId,

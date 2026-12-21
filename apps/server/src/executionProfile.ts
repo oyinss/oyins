@@ -11,8 +11,8 @@ import { DEFAULT_EXECUTION_PROFILE, type ExecutionProfile, ThreadId } from "@t3t
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as ServerConfig from "./config.ts";
-import * as ProjectionStore from "./orchestration-v2/ProjectionStore.ts";
-import * as ServerSettings from "./serverSettings.ts";
+import type * as ProjectionStore from "./orchestration-v2/ProjectionStore.ts";
+import type * as ServerSettings from "./serverSettings.ts";
 import {
   type ActiveExecutionProfile,
   type DevelopmentProfileRuntime,
@@ -83,8 +83,16 @@ function activeProfileFor(
   });
 }
 
+export interface ExecutionProfileDependencies {
+  readonly projectionStore?: ProjectionStore.ProjectionStoreV2["Service"] | undefined;
+  readonly serverSettings?: ServerSettings.ServerSettingsService["Service"] | undefined;
+}
+
 export interface ExecutionProfileServiceShape {
-  readonly resolveForThread: (threadId: ThreadId) => Effect.Effect<ActiveExecutionProfile>;
+  readonly resolveForThread: (
+    threadId: ThreadId,
+    dependencies: ExecutionProfileDependencies,
+  ) => Effect.Effect<ActiveExecutionProfile>;
 }
 
 export class ExecutionProfileService extends Context.Service<
@@ -98,8 +106,6 @@ export const layer = Layer.effect(
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const config = yield* ServerConfig.ServerConfig;
-    const serverSettings = yield* ServerSettings.ServerSettingsService;
-    const projectionStore = yield* ProjectionStore.ProjectionStoreV2;
     const sourceHome = yield* HostProcess.HomeDirectory;
     const statePath = path.join(config.stateDir, EXECUTION_PROFILES_STATE_FILE);
     const lock = yield* Semaphore.make(1);
@@ -151,6 +157,7 @@ export const layer = Layer.effect(
 
     const resolveForThreadLogic = Effect.fn("executionProfile.resolveForThread")(function* (
       threadId: ThreadId,
+      dependencies: ExecutionProfileDependencies,
     ) {
       return yield* lock.withPermits(1)(
         Effect.gen(function* () {
@@ -160,9 +167,12 @@ export const layer = Layer.effect(
             return activeProfileFor(existing, developmentRuntime, sourceHome);
           }
 
-          const thread = yield* projectionStore
-            .getThread(threadId)
-            .pipe(Effect.catchCause(() => Effect.undefined));
+          const thread =
+            dependencies.projectionStore === undefined
+              ? undefined
+              : yield* dependencies.projectionStore
+                  .getThread(threadId)
+                  .pipe(Effect.catchCause(() => Effect.undefined));
           let profile: ExecutionProfile = DEFAULT_EXECUTION_PROFILE;
           if (thread !== undefined) {
             const activatedMs = Date.parse(current.activatedAt);
@@ -172,9 +182,12 @@ export const layer = Layer.effect(
               !Number.isFinite(createdAtMs) ||
               createdAtMs >= activatedMs
             ) {
-              const settings = yield* serverSettings.getSettings.pipe(
-                Effect.catchCause(() => Effect.undefined),
-              );
+              const settings =
+                dependencies.serverSettings === undefined
+                  ? undefined
+                  : yield* dependencies.serverSettings.getSettings.pipe(
+                      Effect.catchCause(() => Effect.undefined),
+                    );
               if (settings !== undefined) {
                 profile = resolveProjectSettings(settings, thread.projectId).settings
                   .executionProfile;
@@ -206,11 +219,12 @@ export const getExecutionProfileService = Effect.serviceOption(ExecutionProfileS
 export const resolveActiveExecutionProfile = (
   service: Option.Option<ExecutionProfileService["Service"]>,
   threadId: ThreadId | string,
+  dependencies: ExecutionProfileDependencies = {},
 ): Effect.Effect<ActiveExecutionProfile> =>
   Option.match(service, {
     onNone: () => Effect.succeed(PERSONAL_PROFILE),
     onSome: (value) =>
       value
-        .resolveForThread(ThreadId.make(threadId))
+        .resolveForThread(ThreadId.make(threadId), dependencies)
         .pipe(Effect.catchCause(() => Effect.succeed(PERSONAL_PROFILE))),
   });
