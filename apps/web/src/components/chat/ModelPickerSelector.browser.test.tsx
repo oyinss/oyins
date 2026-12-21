@@ -142,7 +142,14 @@ it("filters by the provider in the sidebar, and All models restores every provid
   const search = page.getByPlaceholder("Search models...");
   await userEvent.type(search, "opencode");
   await expect.element(page.getByRole("option", { name: /GLM-5\.3/ })).not.toBeInTheDocument();
-  await userEvent.clear(search);
+  await expect
+    .element(page.getByRole("button", { name: "OpenAI", exact: true }))
+    .toHaveAttribute("aria-pressed", "true");
+
+  await page.getByRole("button", { name: "Clear search" }).click();
+  await expect.element(search).toHaveValue("");
+  await expect.element(search).toHaveFocus();
+  await expect.element(page.getByRole("option", { name: /GPT-6\.2-Sol/ })).toBeVisible();
 
   await page.getByRole("button", { name: "All models" }).click();
   await expect.element(page.getByRole("option", { name: /GLM-5\.3/ })).toBeVisible();

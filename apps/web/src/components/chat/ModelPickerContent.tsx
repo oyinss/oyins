@@ -492,6 +492,11 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     searchInputRef.current?.focus({ preventScroll: true });
   };
 
+  const clearSearch = () => {
+    setSearchQuery("");
+    focusSearchInput();
+  };
+
   const handleSelectInstance = (instanceId: ModelPickerFilterId) => {
     setSelectedInstanceId(instanceId);
     writeLocalStorageValue(filterKey, instanceId, "all", Schema.String);
@@ -694,7 +699,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     }
     return [...available, ...disabled];
   })();
-  const showSidebar = !isSearching && sidebarInstanceEntries.length > 0;
+  const showSidebar = sidebarInstanceEntries.length > 0;
   const instanceOrder = instanceEntries.map((entry) => entry.instanceId);
 
   const filteredModels = (() => {
@@ -1062,6 +1067,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
               ref={searchInputRef}
               placeholder={gt`Search models...`}
               value={searchQuery}
+              onClear={searchQuery.length > 0 ? clearSearch : undefined}
+              clearLabel={gt`Clear search`}
               onChange={(e) => {
                 if (!isSearching) setSearchHeight(pickerContentRef.current?.offsetHeight ?? 0);
                 setSearchQuery(e.target.value);
