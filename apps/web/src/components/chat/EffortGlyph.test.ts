@@ -20,10 +20,10 @@ describe("resolveEffortGlyph", () => {
 
   const fx = descriptor(["auto", "low", "medium", "high", "xhigh", "max"]);
 
-  it("fills bars up to the current level and leaves max and workflow levels off the scale", () => {
+  it("fills bars up to the current level and leaves workflow levels off the scale", () => {
     for (const model of [claude, codex, fx]) {
       expect(resolveEffortGlyph(model, "xhigh")).toEqual({
-        count: 4,
+        count: model === codex ? 7 : 5,
         filled: 4,
         special: null,
         label: "Xhigh",
@@ -31,10 +31,21 @@ describe("resolveEffortGlyph", () => {
     }
   });
 
+  it("shows every Astra level as a distinct bar", () => {
+    for (const [index, option] of codex.options.entries()) {
+      expect(resolveEffortGlyph(codex, option.id)).toEqual({
+        count: 7,
+        filled: index + 1,
+        special: null,
+        label: option.label,
+      });
+    }
+  });
+
   it("names Auto instead of filling a bar for it", () => {
     expect(resolveEffortGlyph(fx, "auto")).toEqual({
-      count: 4,
-      filled: 4,
+      count: 5,
+      filled: 5,
       special: "Auto",
       label: "Auto",
     });
