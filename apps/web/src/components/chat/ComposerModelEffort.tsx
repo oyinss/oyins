@@ -253,26 +253,37 @@ function OptionChoiceMenu(props: {
             else traits.changeSelect(control.descriptor, next);
           }}
         >
-          {choices.map((choice) => (
-            <MenuRadioItem key={choice.id} value={choice.id} closeOnClick>
-              <span className="flex items-center gap-3">
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate">{choice.label}</span>
-                  {choice.description ? (
-                    <span className="line-clamp-2 text-muted-foreground text-xs">
-                      {choice.description}
+          {choices.map((choice) => {
+            const glyph =
+              props.reasoning && control.kind === "select"
+                ? resolveEffortGlyph(control.descriptor, choice.id)
+                : null;
+            return (
+              <MenuRadioItem key={choice.id} value={choice.id} closeOnClick>
+                <span className="flex items-center gap-3">
+                  <span className="flex min-w-0 flex-1 items-center gap-2">
+                    {glyph && glyph.special === null ? (
+                      <EffortGlyph count={glyph.count} filled={glyph.filled} size="xs" />
+                    ) : null}
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate">{choice.label}</span>
+                      {choice.description ? (
+                        <span className="line-clamp-2 text-muted-foreground text-xs">
+                          {choice.description}
+                        </span>
+                      ) : null}
+                    </span>
+                  </span>
+                  {choice.isDefault ? (
+                    <span className="text-muted-foreground/70 text-xs">
+                      {gt({ context: "marks the default option" })`Default`}
                     </span>
                   ) : null}
+                  <MenuRadioItemIndicator />
                 </span>
-                {choice.isDefault ? (
-                  <span className="text-muted-foreground/70 text-xs">
-                    {gt({ context: "marks the default option" })`Default`}
-                  </span>
-                ) : null}
-                <MenuRadioItemIndicator />
-              </span>
-            </MenuRadioItem>
-          ))}
+              </MenuRadioItem>
+            );
+          })}
         </MenuRadioGroup>
       </MenuPopup>
     </Menu>
