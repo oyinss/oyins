@@ -2338,6 +2338,17 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
   const baseEnv = options.env ?? process.env;
   const shellResolver = options.shellResolver ?? (() => defaultShellResolver(platform, baseEnv));
   const processRunner = yield* ProcessRunner.ProcessRunner;
+  const runAccessCommand: ExecutionProfile.AccessCommandRunner = (command, args) =>
+    processRunner.run({ command, args, timeout: "2 minutes", outputMode: "truncate" }).pipe(
+      Effect.map((result) => ({
+        exitCode: result.code === null ? 1 : Number(result.code),
+        stdout: result.stdout,
+        stderr: result.stderr,
+      })),
+      Effect.catchCause(() =>
+        Effect.succeed({ exitCode: 1, stdout: "", stderr: "command failed" }),
+      ),
+    );
   const resolveLaunchInputEnvironment = Effect.fn("terminal.resolveLaunchInputEnvironment")(
     function* <Input extends TerminalOpenInput | TerminalAttachInput>(
       input: Input,
@@ -3675,6 +3686,12 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
 
     let ptyProcess: PtyAdapter.PtyProcess | null = null;
     let startedShell: string | null = null;
+
+    yield* ExecutionProfile.ensureDevelopmentWorktreeAccess({
+      cwd: session.cwd,
+      active: session.executionProfile,
+      run: runAccessCommand,
+    });
 
     const startResult = yield* Effect.result(
       increment(terminalSessionsTotal, { lifecycle: eventType }).pipe(

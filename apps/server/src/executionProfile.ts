@@ -7,10 +7,16 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Ref from "effect/Ref";
 import * as Semaphore from "effect/Semaphore";
-import { DEFAULT_EXECUTION_PROFILE, type ExecutionProfile, ThreadId } from "@t3tools/contracts";
+import {
+  DEFAULT_EXECUTION_PROFILE,
+  type ExecutionProfile,
+  type ServerSettings as ServerSettingsValue,
+  ThreadId,
+} from "@t3tools/contracts";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as ServerConfig from "./config.ts";
+import { managedWorktreesDirectories } from "./worktreesDirectory.ts";
 import type * as ProjectionStore from "./orchestration-v2/ProjectionStore.ts";
 import type * as ServerSettings from "./serverSettings.ts";
 import {
@@ -75,11 +81,17 @@ function activeProfileFor(
   profile: ExecutionProfile,
   development: Option.Option<DevelopmentProfileRuntime>,
   sourceHome: string,
+  worktreeRoots: ReadonlyArray<string>,
 ): ActiveExecutionProfile {
   if (profile !== "development") return { profile: "personal", sourceHome };
   return Option.match(development, {
     onNone: () => ({ profile: "personal", sourceHome }),
-    onSome: (runtime) => ({ profile: "development", development: runtime, sourceHome }),
+    onSome: (runtime) => ({
+      profile: "development",
+      development: runtime,
+      sourceHome,
+      worktreeRoots,
+    }),
   });
 }
 
@@ -161,10 +173,24 @@ export const layer = Layer.effect(
     ) {
       return yield* lock.withPermits(1)(
         Effect.gen(function* () {
+          const loadSettings = Effect.gen(function* () {
+            if (dependencies.serverSettings === undefined) return undefined;
+            return yield* dependencies.serverSettings.getSettings.pipe(
+              Effect.catchCause(() => Effect.undefined),
+            );
+          });
           const current = yield* Ref.get(stateRef);
           const existing = current.threads[threadId];
           if (existing !== undefined) {
-            return activeProfileFor(existing, developmentRuntime, sourceHome);
+            if (existing !== "development") {
+              return activeProfileFor(existing, developmentRuntime, sourceHome, []);
+            }
+            const settings = yield* loadSettings;
+            const worktreeRoots =
+              settings === undefined
+                ? [config.worktreesDir]
+                : managedWorktreesDirectories(settings, config.worktreesDir, path, sourceHome);
+            return activeProfileFor(existing, developmentRuntime, sourceHome, worktreeRoots);
           }
 
           const thread =
@@ -174,6 +200,7 @@ export const layer = Layer.effect(
                   .getThread(threadId)
                   .pipe(Effect.catchCause(() => Effect.undefined));
           let profile: ExecutionProfile = DEFAULT_EXECUTION_PROFILE;
+          let resolvedSettings: ServerSettingsValue | undefined = undefined;
           if (thread !== undefined) {
             const activatedMs = Date.parse(current.activatedAt);
             const createdAtMs = DateTime.toEpochMillis(thread.createdAt);
@@ -182,14 +209,9 @@ export const layer = Layer.effect(
               !Number.isFinite(createdAtMs) ||
               createdAtMs >= activatedMs
             ) {
-              const settings =
-                dependencies.serverSettings === undefined
-                  ? undefined
-                  : yield* dependencies.serverSettings.getSettings.pipe(
-                      Effect.catchCause(() => Effect.undefined),
-                    );
-              if (settings !== undefined) {
-                profile = resolveProjectSettings(settings, thread.projectId).settings
+              resolvedSettings = yield* loadSettings;
+              if (resolvedSettings !== undefined) {
+                profile = resolveProjectSettings(resolvedSettings, thread.projectId).settings
                   .executionProfile;
               }
             }
@@ -201,7 +223,15 @@ export const layer = Layer.effect(
           };
           yield* Ref.set(stateRef, next);
           yield* persistState(next);
-          return activeProfileFor(profile, developmentRuntime, sourceHome);
+          if (profile !== "development") {
+            return activeProfileFor(profile, developmentRuntime, sourceHome, []);
+          }
+          const settings = resolvedSettings ?? (yield* loadSettings);
+          const worktreeRoots =
+            settings === undefined
+              ? [config.worktreesDir]
+              : managedWorktreesDirectories(settings, config.worktreesDir, path, sourceHome);
+          return activeProfileFor(profile, developmentRuntime, sourceHome, worktreeRoots);
         }),
       );
     });

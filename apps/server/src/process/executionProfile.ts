@@ -16,6 +16,7 @@ export interface ActiveExecutionProfile {
   readonly profile: ExecutionProfile;
   readonly development?: DevelopmentProfileRuntime | undefined;
   readonly sourceHome?: string | undefined;
+  readonly worktreeRoots?: ReadonlyArray<string> | undefined;
 }
 
 export const ExecutionProfileContext = Context.Reference<ActiveExecutionProfile>(
@@ -198,6 +199,122 @@ export function buildAiDevPtyCommand(input: {
     },
   };
 }
+
+export interface AccessCommandResult {
+  readonly exitCode: number;
+  readonly stdout: string;
+  readonly stderr: string;
+}
+
+export type AccessCommandRunner = (
+  command: string,
+  args: ReadonlyArray<string>,
+) => Effect.Effect<AccessCommandResult>;
+
+function trimTrailingSlash(value: string): string {
+  let result = value;
+  while (result.length > 1 && result.endsWith("/")) result = result.slice(0, -1);
+  return result;
+}
+
+function parentDirectory(value: string): string {
+  const index = value.lastIndexOf("/");
+  return index <= 0 ? "/" : value.slice(0, index);
+}
+
+const ensureWorktreeAccessLogic = Effect.fn("executionProfile.ensureDevelopmentWorktreeAccess")(
+  function* (input: {
+    readonly cwd: string | null | undefined;
+    readonly active: ActiveExecutionProfile;
+    readonly run: AccessCommandRunner;
+  }) {
+    const development = input.active.development;
+    const sourceHome = input.active.sourceHome;
+    if (development === undefined || sourceHome === undefined || !input.cwd) return;
+
+    const cwd = trimTrailingSlash(input.cwd);
+    const roots = (input.active.worktreeRoots ?? []).map(trimTrailingSlash);
+    const root = roots.find((candidate) => cwd.startsWith(`${candidate}/`));
+    if (root === undefined) return;
+    const relative = cwd
+      .slice(root.length + 1)
+      .split("/")
+      .filter(Boolean);
+    if (relative.length < 2) return;
+
+    const worktreeRoot = `${root}/${relative[0]}/${relative[1]}`;
+    const developmentUser = development.home.slice(development.home.lastIndexOf("/") + 1);
+    const ownerUser = sourceHome.slice(sourceHome.lastIndexOf("/") + 1);
+    if (developmentUser === "" || ownerUser === "") return;
+
+    const runChecked = Effect.fn("executionProfile.worktreeAclCommand")(function* (
+      command: string,
+      args: ReadonlyArray<string>,
+    ) {
+      const result = yield* input.run(command, args);
+      if (result.exitCode !== 0) {
+        yield* Effect.logWarning("Worktree ACL command failed", {
+          command,
+          args,
+          exitCode: result.exitCode,
+          stderr: result.stderr.slice(0, 400),
+        });
+      }
+      return result;
+    });
+
+    const traverseDirectories = new Set<string>([root, `${root}/${relative[0]}`]);
+    let ancestor = parentDirectory(root);
+    while (
+      ancestor.startsWith(`${trimTrailingSlash(sourceHome)}/`) &&
+      ancestor !== trimTrailingSlash(sourceHome)
+    ) {
+      traverseDirectories.add(ancestor);
+      const next = parentDirectory(ancestor);
+      if (next === ancestor) break;
+      ancestor = next;
+    }
+    for (const directory of traverseDirectories) {
+      yield* runChecked("setfacl", ["-m", `u:${developmentUser}:--x`, directory]);
+    }
+
+    const acl = yield* runChecked("getfacl", ["-p", worktreeRoot]);
+    const alreadyGranted =
+      acl.exitCode === 0 &&
+      acl.stdout.includes(`user:${developmentUser}:rwx`) &&
+      acl.stdout.includes(`default:user:${developmentUser}:rwx`) &&
+      acl.stdout.includes(`default:user:${ownerUser}:rwx`);
+    if (alreadyGranted) return;
+
+    const accessSpec = `u:${developmentUser}:rwX,u:${ownerUser}:rwX`;
+    yield* runChecked("setfacl", ["-R", "-m", accessSpec, worktreeRoot]);
+    yield* runChecked("find", [
+      worktreeRoot,
+      "-type",
+      "d",
+      "-exec",
+      "setfacl",
+      "-d",
+      "-m",
+      accessSpec,
+      "{}",
+      "+",
+    ]);
+  },
+);
+
+export const ensureDevelopmentWorktreeAccess = (input: {
+  readonly cwd: string | null | undefined;
+  readonly active: ActiveExecutionProfile;
+  readonly run: AccessCommandRunner;
+}): Effect.Effect<void> =>
+  ensureWorktreeAccessLogic(input).pipe(
+    Effect.catchCause(() =>
+      Effect.logWarning("Could not provision ai-dev access for the Development worktree", {
+        cwd: input.cwd,
+      }),
+    ),
+  );
 
 export const wrapSpawner = (
   native: ChildProcessSpawner.ChildProcessSpawner["Service"],

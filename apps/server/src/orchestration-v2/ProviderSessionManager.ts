@@ -38,6 +38,7 @@ import * as FiberSet from "effect/FiberSet";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
@@ -533,6 +534,32 @@ export const layerWithOptions = (
       const projectService = yield* Effect.serviceOption(ProjectService.ProjectService);
       const executionProfileService = yield* ExecutionProfile.getExecutionProfileService;
       const spawner = yield* Effect.serviceOption(ChildProcessSpawner.ChildProcessSpawner);
+      const runAccessCommand: ExecutionProfile.AccessCommandRunner = (command, args) =>
+        Option.isNone(spawner)
+          ? Effect.succeed({ exitCode: 1, stdout: "", stderr: "spawner unavailable" })
+          : Effect.scoped(
+              Effect.gen(function* () {
+                const handle = yield* spawner.value.spawn(
+                  ChildProcess.make(command, [...args], { stdin: "ignore" }),
+                );
+                const decoder = new TextDecoder();
+                const collect = (stream: typeof handle.stdout) =>
+                  Stream.runFold(
+                    stream,
+                    () => "",
+                    (text, chunk) => text + decoder.decode(chunk, { stream: true }),
+                  );
+                const [stdout, stderr, exitCode] = yield* Effect.all(
+                  [collect(handle.stdout), collect(handle.stderr), handle.exitCode],
+                  { concurrency: "unbounded" },
+                );
+                return { exitCode: Number(exitCode), stdout, stderr };
+              }),
+            ).pipe(
+              Effect.catchCause(() =>
+                Effect.succeed({ exitCode: 1, stdout: "", stderr: "command failed" }),
+              ),
+            );
       const withEnvironmentReferences = Effect.fn(
         "ProviderSessionManagerV2.withEnvironmentReferences",
       )(function* (threadId: ThreadId, tools: McpProviderSessionTools) {
@@ -3753,6 +3780,11 @@ export const layerWithOptions = (
                   projectionStore,
                 },
               );
+              yield* ExecutionProfile.ensureDevelopmentWorktreeAccess({
+                cwd: input.runtimePolicy.cwd,
+                active: activeExecutionProfile,
+                run: runAccessCommand,
+              });
               const key = sessionKey(input.providerSessionId);
               let existing = (yield* Ref.get(sessions)).get(key);
               if (
