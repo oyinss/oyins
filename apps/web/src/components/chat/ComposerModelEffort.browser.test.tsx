@@ -62,26 +62,59 @@ const RUNTIME_MODES: ReadonlyArray<RuntimeMode> = [
 ];
 const runtimeModeOptions = RUNTIME_MODES.map((mode) => resolveRuntimeModeOption(mode, mSource));
 
+// Pi models carry no current or default thinking level until one is picked.
+const piModels: ReadonlyArray<ServerProviderModel> = [
+  {
+    slug: "hy4-flash",
+    name: "Hy4 flash",
+    isCustom: false,
+    capabilities: createModelCapabilities({
+      optionDescriptors: [
+        {
+          id: "thinking",
+          label: "Thinking",
+          type: "select",
+          role: "reasoning",
+          options: [
+            { id: "off", label: "Off" },
+            { id: "high", label: "High" },
+          ],
+        },
+      ],
+    }),
+  },
+];
+
 function traitsInput(
   modelOptions: ReadonlyArray<ProviderOptionSelection>,
   onModelOptionsChange: (next: ReadonlyArray<ProviderOptionSelection> | undefined) => void,
+  pi = false,
 ): TraitsSelectionInput {
-  return {
-    provider: ProviderDriverKind.make("acpRegistry"),
-    instanceId: ProviderInstanceId.make("devin"),
-    models,
-    model: "fusion",
-    modelOptions,
-    onModelOptionsChange,
-  };
+  return pi
+    ? {
+        provider: ProviderDriverKind.make("pi"),
+        instanceId: ProviderInstanceId.make("pi"),
+        models: piModels,
+        model: "hy4-flash",
+        modelOptions,
+        onModelOptionsChange,
+      }
+    : {
+        provider: ProviderDriverKind.make("acpRegistry"),
+        instanceId: ProviderInstanceId.make("devin"),
+        models,
+        model: "fusion",
+        modelOptions,
+        onModelOptionsChange,
+      };
 }
 
-function Footer(props: { onRuntimeModeChange: (mode: RuntimeMode) => void }) {
+function Footer(props: { onRuntimeModeChange: (mode: RuntimeMode) => void; pi?: boolean }) {
   const [options, setOptions] = useState<ReadonlyArray<ProviderOptionSelection>>([]);
   const [runtimeMode, setRuntimeMode] = useState<RuntimeMode>("full-access");
   return (
     <ComposerPickerFooter
-      traits={traitsInput(options, (next) => setOptions(next ?? []))}
+      traits={traitsInput(options, (next) => setOptions(next ?? []), props.pi ?? false)}
       runtimeMode={runtimeMode}
       runtimeModeOptions={runtimeModeOptions}
       onRuntimeModeChange={(mode) => {
@@ -124,6 +157,22 @@ it("switches a boolean option with an On and Off menu", async () => {
   await expect
     .element(screen.getByRole("button", { name: "Auto-approve tools: On" }))
     .toBeInTheDocument();
+});
+
+it("shows bars instead of the word Thinking when a Pi model has no thinking level yet", async () => {
+  await using screen = await render(<Footer onRuntimeModeChange={vi.fn()} pi />, {
+    router: false,
+  });
+
+  const trigger = page.getByRole("button", { name: "Thinking", exact: true });
+  await expect.element(trigger).toBeVisible();
+  await expect.element(trigger).not.toHaveTextContent("Thinking");
+  expect(trigger.element().querySelector("[data-composer-effort-glyph]")).not.toBeNull();
+
+  await trigger.click();
+  await expect.element(page.getByRole("menuitemradio", { name: /^High/ })).toBeVisible();
+  await page.getByRole("menuitemradio", { name: /^High/ }).click();
+  await expect.element(screen.getByRole("button", { name: "Thinking: High" })).toBeInTheDocument();
 });
 
 it("changes permissions through the runtime mode, and never picks one on its own", async () => {

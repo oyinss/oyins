@@ -21,15 +21,18 @@ const MAX_BARS = 7;
 /**
  * Maps a reasoning select to bars: one per ordinary level, filled up to the current one, with an
  * off level as none filled. Default, Auto, prompt-injected and workflow levels keep their names.
+ * No current level (some Pi models carry none) keeps the bars with none filled and no word.
  */
 export function resolveEffortGlyph(descriptor: SelectDescriptor, current: string | null) {
   const special = new Set([...(descriptor.promptInjectedValues ?? []), ...NAMED_LEVELS]);
   const listed = descriptor.options.filter((option) => !special.has(option.id));
-  if (listed.length < 2 || listed.length > MAX_BARS || current === null) return null;
+  if (listed.length < 2 || listed.length > MAX_BARS) return null;
   // ACP agents may list levels high to low; an off level last marks that order.
   const levels = OFF_LEVELS.has(listed.at(-1)!.id) ? listed.toReversed() : listed;
   const startsAtOff = OFF_LEVELS.has(levels[0]!.id);
   const count = startsAtOff ? levels.length - 1 : levels.length;
+  if (count < 1) return null;
+  if (current === null) return { count, filled: 0, special: null, label: "" };
   if (special.has(current)) {
     const label = descriptor.options.find((option) => option.id === current)?.label ?? current;
     return { count, filled: count, special: label, label };

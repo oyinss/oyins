@@ -42,6 +42,23 @@ describe("resolveEffortGlyph", () => {
     }
   });
 
+  it("keeps unfilled bars and no word when no level is chosen, as on Pi", () => {
+    const pi = descriptor(["off", "high"]);
+    expect(resolveEffortGlyph(pi, null)).toEqual({
+      count: 1,
+      filled: 0,
+      special: null,
+      label: "",
+    });
+    const muse = descriptor(["minimal", "low", "medium", "high", "xhigh", "max"]);
+    expect(resolveEffortGlyph(muse, null)).toEqual({
+      count: 6,
+      filled: 0,
+      special: null,
+      label: "",
+    });
+  });
+
   it("names Auto instead of filling a bar for it", () => {
     expect(resolveEffortGlyph(fx, "auto")).toEqual({
       count: 5,

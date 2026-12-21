@@ -120,8 +120,9 @@ export function describeComposerEffort(
         )
       : null;
   // Workflow levels such as Ultracode always show their name; the setting names every level.
+  // An unselected glyph has no word, so the bars show instead of the descriptor's name.
   const word = glyph
-    ? (glyph.special ?? (effortDisplay === "label" ? glyph.label : null))
+    ? (glyph.special ?? (glyph.label && effortDisplay === "label" ? glyph.label : null))
     : !reasoning
       ? null
       : reasoning.type === "boolean"
@@ -220,6 +221,13 @@ function OptionChoiceMenu(props: {
       : traits.selectValue(control.descriptor);
   const label = choices.find((choice) => choice.id === value)?.label ?? control.descriptor.label;
   const Icon = props.icon;
+  // No level chosen yet: show the empty bars instead of repeating the descriptor's name.
+  const unselectedGlyph =
+    props.reasoning && control.kind === "select"
+      ? resolveEffortGlyph(control.descriptor, value || null)
+      : null;
+  const showUnselectedGlyph =
+    unselectedGlyph !== null && unselectedGlyph.special === null && unselectedGlyph.label === "";
   return (
     <Menu
       open={open}
@@ -232,14 +240,22 @@ function OptionChoiceMenu(props: {
           <button
             type="button"
             disabled={props.disabled}
-            aria-label={`${control.descriptor.label}: ${label}`}
+            aria-label={
+              showUnselectedGlyph
+                ? control.descriptor.label
+                : `${control.descriptor.label}: ${label}`
+            }
             data-composer-effort-trigger={props.reasoning ? "" : undefined}
             className={FOOTER_TRIGGER}
           />
         }
       >
         <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-        <span className="min-w-0 truncate">{label}</span>
+        {showUnselectedGlyph ? (
+          <EffortGlyph count={unselectedGlyph.count} filled={0} />
+        ) : (
+          <span className="min-w-0 truncate">{label}</span>
+        )}
         <ChevronDownIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
       </MenuTrigger>
       <MenuPopup side="top" align="start" {...composerFloatingLayerProps}>
