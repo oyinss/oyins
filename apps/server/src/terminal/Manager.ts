@@ -80,6 +80,7 @@ import * as SynchronizedRef from "effect/SynchronizedRef";
 import packageJson from "../../package.json" with { type: "json" };
 import * as ServerConfig from "../config.ts";
 import { writeTerminalBrowserCommand } from "./browserCommand.ts";
+import * as ExecutionProfile from "../executionProfile.ts";
 import {
   mergeProviderInstanceEnvironment,
   withVendorCliInstallPath,
@@ -347,6 +348,7 @@ interface TerminalOutputDeltaEntry {
 
 interface TerminalSessionState {
   threadId: string;
+  executionProfile: ExecutionProfile.ActiveExecutionProfile;
   terminalId: string;
   cwd: string;
   worktreePath: string | null;
@@ -2316,6 +2318,7 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
   const path = yield* Path.Path;
   const context = yield* Effect.context<never>();
   const runFork = Effect.runForkWith(context);
+  const executionProfileService = yield* ExecutionProfile.getExecutionProfileService;
 
   const logsDir = options.logsDir;
   const historyLineLimit = options.historyLineLimit ?? DEFAULT_HISTORY_LINE_LIMIT;
@@ -3563,26 +3566,50 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
       );
     }
 
-    const launch = yield* agentScope
-      .wrap({
-        command: lookup.success,
-        args: candidate.args ?? [],
-        name: "terminal",
-        env: spawnEnv,
-        survivesRestart: true,
-      })
-      .pipe(withShellPreparationTimeout);
+    const developmentProfile =
+      session.executionProfile.profile === "development" &&
+      session.executionProfile.development !== undefined
+        ? session.executionProfile
+        : undefined;
+    const launch = developmentProfile
+      ? { command: lookup.success, args: candidate.args ?? [] }
+      : yield* agentScope
+          .wrap({
+            command: lookup.success,
+            args: candidate.args ?? [],
+            name: "terminal",
+            env: spawnEnv,
+            survivesRestart: true,
+          })
+          .pipe(withShellPreparationTimeout);
 
-    const attempt = yield* Effect.result(
-      options.ptyAdapter.spawn({
-        shell: launch.command,
-        ...(launch.args.length > 0 ? { args: [...launch.args] } : {}),
-        cwd: session.cwd,
-        cols: session.cols,
-        rows: session.rows,
-        env: spawnEnv,
-      }),
-    );
+    const aiDevPty = developmentProfile
+      ? ExecutionProfile.buildAiDevPtyCommand({
+          cwd: session.cwd,
+          command: launch.command,
+          args: launch.args,
+          env: spawnEnv,
+          active: developmentProfile,
+        })
+      : undefined;
+    const ptySpawnInput = aiDevPty
+      ? {
+          shell: aiDevPty.shell,
+          args: aiDevPty.args,
+          cwd: aiDevPty.cwd,
+          cols: session.cols,
+          rows: session.rows,
+          env: aiDevPty.env,
+        }
+      : {
+          shell: launch.command,
+          ...(launch.args.length > 0 ? { args: [...launch.args] } : {}),
+          cwd: session.cwd,
+          cols: session.cols,
+          rows: session.rows,
+          env: spawnEnv,
+        };
+    const attempt = yield* Effect.result(options.ptyAdapter.spawn(ptySpawnInput));
 
     if (attempt._tag === "Success") {
       return {
@@ -4103,8 +4130,13 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
       );
       const cols = input.cols ?? DEFAULT_OPEN_COLS;
       const rows = input.rows ?? DEFAULT_OPEN_ROWS;
+      const activeExecutionProfile = yield* ExecutionProfile.resolveActiveExecutionProfile(
+        executionProfileService,
+        input.threadId,
+      );
       const session: TerminalSessionState = {
         threadId: input.threadId,
+        executionProfile: activeExecutionProfile,
         terminalId,
         cwd: input.cwd,
         worktreePath: input.worktreePath ?? null,

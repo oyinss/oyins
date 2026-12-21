@@ -112,6 +112,7 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
   const mixedPermissions = useScopedSettingsMixed(["defaultRuntimeMode"]);
   const PermissionIcon = runtimeModeConfig[settings.defaultRuntimeMode].icon;
   const mixedWorkspace = useScopedSettingsMixed(["defaultThreadEnvMode"]);
+  const mixedExecutionProfile = useScopedSettingsMixed(["executionProfile"]);
   const mixedAutoPull = useScopedSettingsMixed(["defaultAutoPull"]);
   const mixedAgentCredits = useScopedSettingsMixed(["removeAgentCreditsOnMerge"]);
   const mixedMergeMethod = useScopedSettingsMixed(["pullRequestMergeMethod"]);
@@ -279,6 +280,55 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
     />
   );
 
+  const executionProfileRow = isProjectScope ? (
+    <SettingsRow
+      serverScoped
+      settingKeys={["executionProfile"]}
+      mixed={mixedExecutionProfile}
+      id="execution-profile"
+      title={gt`Execution profile`}
+      description={gt`Where agents and terminals for new threads in this project run. Existing threads keep the profile they started with.`}
+      control={
+        <Select
+          value={mixedExecutionProfile ? null : settings.executionProfile}
+          onValueChange={(value) => {
+            if (value === "personal" || value === "development") {
+              updateSettings({ executionProfile: value });
+            }
+          }}
+        >
+          <SelectTrigger size="sm" aria-label={gt`Execution profile`}>
+            <SelectValue>
+              {mixedExecutionProfile
+                ? gt`Mixed`
+                : settings.executionProfile === "development"
+                  ? gt`Development`
+                  : gt`Personal`}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectPopup align="end" alignItemWithTrigger={false}>
+            <SelectItem hideIndicator value="personal">
+              <div className="grid gap-0.5">
+                <span className="font-medium">{gt`Personal`}</span>
+                <span className="text-xs text-muted-foreground">
+                  {gt`Run as your main user without extra isolation.`}
+                </span>
+              </div>
+            </SelectItem>
+            <SelectItem hideIndicator value="development">
+              <div className="grid gap-0.5">
+                <span className="font-medium">{gt`Development`}</span>
+                <span className="text-xs text-muted-foreground">
+                  {gt`Run as the isolated development account with its own home and memory limit.`}
+                </span>
+              </div>
+            </SelectItem>
+          </SelectPopup>
+        </Select>
+      }
+    />
+  ) : null;
+
   const fallbackRow = !isProjectScope ? (
     <SettingsRow
       serverScoped
@@ -370,6 +420,7 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
           {modelRow}
           {fallbackRow}
           {workspaceRow}
+          {executionProfileRow}
         </>
       ) : category === "general" ? (
         <>

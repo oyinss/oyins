@@ -21,6 +21,7 @@ import * as Semaphore from "effect/Semaphore";
 import * as ServerConfig from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import * as ProviderProcesses from "./providerProcesses.ts";
+import * as ExecutionProfile from "./executionProfile.ts";
 import { type WindowsKillJob, windowsKillJob } from "./windowsJob.ts";
 
 const AGENT_SLICE = "app-t3code-agents.slice";
@@ -542,6 +543,10 @@ export const make = Effect.gen(function* () {
       survivesRestart,
       shared,
     }) {
+      const activeProfile = yield* ExecutionProfile.ExecutionProfileContext;
+      if (activeProfile.profile === "development") {
+        return { command, args };
+      }
       const resolved = yield* resolve(command, env ?? hostEnvironment);
       if (resolved === null) return { command, args };
       const scope = yield* systemd;
