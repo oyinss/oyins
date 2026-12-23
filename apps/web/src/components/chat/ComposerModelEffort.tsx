@@ -282,9 +282,11 @@ function OptionChoiceMenu(props: {
                       <EffortGlyph count={glyph.count} filled={glyph.filled} size="xs" />
                     ) : null}
                     <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate">{choice.label}</span>
+                      <span dir="auto" className="truncate">
+                        {choice.label}
+                      </span>
                       {choice.description ? (
-                        <span className="line-clamp-2 text-muted-foreground text-xs">
+                        <span dir="auto" className="line-clamp-2 text-muted-foreground text-xs">
                           {choice.description}
                         </span>
                       ) : null}
