@@ -23844,7 +23844,6 @@
   "898797e2a2c6f0e1": "Dölj modellnamn",
   "d12be2c59a967123": "Använd för den här sessionen",
   "de14d7b45db18890": "Tillämpa på alla öppna sessioner",
-  "425dd6ffab2bd740": "Ange som global standard",
   "c61b426078ac3e80": "Standardmodell sparad",
   "0b074355ae3e0678": "Modell uppdaterad",
   "04ce3a710ddaf54e": [
@@ -23855,5 +23854,10 @@
     ". Överhoppade: ",
     ["skipped"],
     "."
-  ]
+  ],
+  "45ae6366c6ef3361": "Använd modell",
+  "9a2c6bf67d37aecf": "Den här sessionen",
+  "5bac1b0b9082d6b8": "Alla öppna sessioner",
+  "c9617ab259fda209": "Global standard",
+  "5ce00bbf41898068": "För öppna och framtida sessioner"
 }

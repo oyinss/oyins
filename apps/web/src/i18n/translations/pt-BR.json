@@ -24020,7 +24020,6 @@
   "898797e2a2c6f0e1": "Ocultar nome do modelo",
   "d12be2c59a967123": "Usar nesta sessão",
   "de14d7b45db18890": "Aplicar a todas as sessões abertas",
-  "425dd6ffab2bd740": "Definir como padrão global",
   "c61b426078ac3e80": "Modelo padrão salvo",
   "0b074355ae3e0678": "Modelo atualizado",
   "04ce3a710ddaf54e": [
@@ -24031,5 +24030,10 @@
     ". Ignoradas: ",
     ["skipped"],
     "."
-  ]
+  ],
+  "45ae6366c6ef3361": "Aplicar modelo",
+  "9a2c6bf67d37aecf": "Esta sessão",
+  "5bac1b0b9082d6b8": "Todas as sessões abertas",
+  "c9617ab259fda209": "Padrão global",
+  "5ce00bbf41898068": "Usar em sessões abertas e futuras"
 }

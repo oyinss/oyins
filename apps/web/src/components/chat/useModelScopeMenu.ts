@@ -3,11 +3,11 @@ import type { EnvironmentId, ProviderInstanceId } from "@t3tools/contracts";
 import { threadSupportsProviderHandoff } from "@t3tools/client-runtime/state/thread-workflows";
 import { createModelSelection } from "@t3tools/shared/model";
 import { useGT } from "gt-react";
-import { useContext, type MouseEvent } from "react";
+import { useContext } from "react";
 import { useComposerDraftStore, type ComposerThreadTarget } from "../../composerDraftStore";
-import { contextMenuSourceOf } from "../../contextMenuSource";
+
 import { useUpdateEnvironmentSettings } from "../../hooks/useSettings";
-import { readLocalApi } from "../../localApi";
+
 import { environmentThreadDetails, environmentThreadShells } from "../../state/threads";
 import { toastManager } from "../ui/toast";
 
@@ -15,28 +15,15 @@ export function useModelScopeMenu(environmentId: EnvironmentId | null) {
   const gt = useGT();
   const registry = useContext(RegistryContext);
   const updateSettings = useUpdateEnvironmentSettings(environmentId);
-  return async (
-    event: MouseEvent,
+  return (
+    action: "current" | "open" | "default",
     instanceId: ProviderInstanceId,
     model: string,
     select: () => void,
     close: () => void,
   ) => {
-    const api = readLocalApi();
-    if (!environmentId || !api) return;
-    event.preventDefault();
-    event.stopPropagation();
-    const action = await api.contextMenu.show(
-      [
-        { id: "current", label: gt`Use for this session` },
-        { id: "open", label: gt`Apply to all open sessions` },
-        { id: "default", label: gt`Set as global default` },
-      ] as const,
-      { x: event.clientX, y: event.clientY },
-      contextMenuSourceOf(event),
-    );
+    if (!environmentId) return;
     if (action === "current") return select();
-    if (action !== "open" && action !== "default") return;
     close();
     const pick = createModelSelection(instanceId, model);
     const apply = () => {

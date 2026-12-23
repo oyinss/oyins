@@ -30,7 +30,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { ChevronRightIcon } from "lucide-react";
+import { ChevronRightIcon, MessageCircleIcon, CopyIcon, GlobeIcon } from "lucide-react";
 import { ModelListRow } from "./ModelListRow";
 import { ModelPickerSidebar, type ModelPickerFilterId } from "./ModelPickerSidebar";
 import { useProviderWorkspaceSnapshotRefresh } from "./useProviderWorkspaceSnapshotRefresh";
@@ -394,7 +394,18 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     onRequestClose,
     onOpenProviderSetup,
   } = props;
-  const showScopeMenu = useModelScopeMenu(props.environmentId);
+  const applyScope = useModelScopeMenu(props.environmentId);
+  const [scope, setScope] = useState<{
+    x: number;
+    y: number;
+    instanceId: ProviderInstanceId;
+    slug: string;
+    model: string;
+  } | null>(null);
+  const dismissScope = () => {
+    setScope(null);
+    searchInputRef.current?.focus();
+  };
   const [searchQuery, setSearchQuery] = useState("");
   const modelListRef = useRef<LegendListRef | null>(null);
   const pickerContentRef = useRef<HTMLDivElement>(null);
@@ -997,7 +1008,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   return (
     // One provider, so moving between provider icons does not repeat the hover delay.
     <TooltipProvider>
-      <WindowKeyDownListener onKeyDown={onWindowKeyDown} />
+      {!scope && <WindowKeyDownListener onKeyDown={onWindowKeyDown} />}
       <div
         ref={pickerContentRef}
         className={cn(
@@ -1266,14 +1277,17 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                               model.slug,
                               modelOptionsByInstance.get(model.instanceId) ?? [],
                             );
-                            if (slug)
-                              void showScopeMenu(
-                                event,
-                                model.instanceId,
-                                slug,
-                                () => handleModelSelect(model.slug, model.instanceId),
-                                () => onRequestClose?.(),
-                              );
+                            const bounds = pickerContentRef.current?.getBoundingClientRect();
+                            if (!slug || !bounds) return;
+                            event.preventDefault();
+                            event.stopPropagation();
+                            setScope({
+                              x: Math.max(0, event.clientX - bounds.left),
+                              y: Math.max(0, event.clientY - bounds.top),
+                              instanceId: model.instanceId,
+                              slug,
+                              model: model.slug,
+                            });
                           }
                         : undefined
                     }
@@ -1297,6 +1311,81 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
             />
           </div>
         </Combobox>
+        {scope && (
+          <div
+            className="absolute inset-0 z-50 p-2 [container-type:size]"
+            onPointerDown={(event) => {
+              if (event.target === event.currentTarget) {
+                event.preventDefault();
+                dismissScope();
+              }
+            }}
+            onContextMenu={(event) => {
+              event.preventDefault();
+              dismissScope();
+            }}
+          >
+            <div
+              role="group"
+              aria-label={gt`Apply model`}
+              data-model-scope-menu
+              className="w-64 max-w-full max-h-full overflow-y-auto rounded-xl border border-foreground/20 bg-popover p-1.5 text-popover-foreground shadow-xl"
+              style={{
+                transform: `translate(min(${scope.x}px, 100cqw - 100%), min(${scope.y}px, 100cqh - 100%))`,
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  dismissScope();
+                  return;
+                }
+                if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+                event.preventDefault();
+                const buttons = Array.from(event.currentTarget.querySelectorAll("button"));
+                buttons[
+                  (buttons.indexOf(event.target as HTMLButtonElement) +
+                    (event.key === "ArrowDown" ? 1 : -1) +
+                    buttons.length) %
+                    buttons.length
+                ]?.focus();
+              }}
+            >
+              <div className="px-2 py-1 text-xs font-medium text-muted-foreground">{gt`Apply model`}</div>
+              {(
+                [
+                  ["current", MessageCircleIcon, gt`This session`, gt`Use for this session`],
+                  ["open", CopyIcon, gt`All open sessions`, gt`Apply to all open sessions`],
+                  ["default", GlobeIcon, gt`Global default`, gt`Use for open and future sessions`],
+                ] as const
+              ).map(([id, Icon, title, detail]) => (
+                <div key={id} className={id === "default" ? "mt-1 border-t pt-1" : undefined}>
+                  <button
+                    type="button"
+                    autoFocus={id === "current"}
+                    className="flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-1.5 text-left hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
+                    onClick={() => {
+                      setScope(null);
+                      applyScope(
+                        id,
+                        scope.instanceId,
+                        scope.slug,
+                        () => handleModelSelect(scope.model, scope.instanceId),
+                        () => onRequestClose?.(),
+                      );
+                    }}
+                  >
+                    <Icon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium">{title}</span>
+                      <span className="block text-xs text-muted-foreground">{detail}</span>
+                    </span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </TooltipProvider>
   );

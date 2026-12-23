@@ -24119,7 +24119,6 @@
   "898797e2a2c6f0e1": "Masquer le nom du modèle",
   "d12be2c59a967123": "Utiliser pour cette session",
   "de14d7b45db18890": "Appliquer à toutes les sessions ouvertes",
-  "425dd6ffab2bd740": "Définir par défaut pour tous les projets",
   "c61b426078ac3e80": "Modèle par défaut enregistré",
   "0b074355ae3e0678": "Modèle mis à jour",
   "04ce3a710ddaf54e": [
@@ -24130,5 +24129,10 @@
     ". Ignorées: ",
     ["skipped"],
     "."
-  ]
+  ],
+  "45ae6366c6ef3361": "Appliquer le modèle",
+  "9a2c6bf67d37aecf": "Cette session",
+  "5bac1b0b9082d6b8": "Toutes les sessions ouvertes",
+  "c9617ab259fda209": "Par défaut",
+  "5ce00bbf41898068": "Pour les sessions ouvertes et futures"
 }
