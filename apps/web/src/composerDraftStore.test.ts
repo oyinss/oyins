@@ -1559,6 +1559,24 @@ describe("composerDraftStore modelSelection", () => {
     resetComposerDraftStore();
   });
 
+  it("stages a bulk model pick without changing prompts or other sessions", () => {
+    const other = scopeThreadRef(TEST_ENVIRONMENT_ID, ThreadId.make("other"));
+    const untouched = scopeThreadRef(TEST_ENVIRONMENT_ID, ThreadId.make("untouched"));
+    const store = useComposerDraftStore.getState();
+    const pick = modelSelection(CODEX_DRIVER, "gpt-5.5");
+    store.setPrompt(threadRef, "unsent");
+    store.setPrompt(untouched, "outside");
+    store.setOpenModelSelections([threadRef, other], pick);
+    const current = useComposerDraftStore.getState();
+    for (const target of [threadRef, other]) {
+      const draft = current.getComposerDraft(target);
+      expect(draft?.modelSelectionExplicit).toBe(true);
+      expect(draft?.modelSelectionByProvider[pick.instanceId]).toEqual(pick);
+    }
+    expect(current.getComposerDraft(threadRef)?.prompt).toBe("unsent");
+    expect(current.getComposerDraft(untouched)?.modelSelectionExplicit).toBeUndefined();
+  });
+
   it("retains a pick matching cached state until the live shell confirms it", () => {
     const h = modelReconciliationHarness(TEST_ENVIRONMENT_ID, threadId, "cached");
     const pick = h.model();

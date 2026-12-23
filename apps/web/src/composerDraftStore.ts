@@ -745,6 +745,7 @@ interface ComposerDraftStoreState {
   setStickyModelSelection: (modelSelection: ModelSelection | null | undefined) => void;
   setPrompt: (threadRef: ComposerThreadTarget, prompt: string) => void;
   setTerminalContexts: (threadRef: ComposerThreadTarget, contexts: TerminalContextDraft[]) => void;
+  setOpenModelSelections: (targets: readonly ComposerThreadTarget[], pick: ModelSelection) => void;
   setModelSelection: (
     threadRef: ComposerThreadTarget,
     modelSelection: ModelSelection | null | undefined,
@@ -3599,6 +3600,27 @@ const composerDraftStore = create<ComposerDraftStoreState>()(
               nextDraftsByThreadKey[threadKey] = nextDraft;
             }
             return { draftsByThreadKey: nextDraftsByThreadKey };
+          });
+        },
+        setOpenModelSelections: (targets, pick) => {
+          set((state) => {
+            const draftsByThreadKey = { ...state.draftsByThreadKey };
+            for (const target of targets) {
+              const key = resolveComposerDraftKey(state, target);
+              if (!key) continue;
+              const draft = draftsByThreadKey[key] ?? createEmptyThreadDraft();
+              const previous = draft.modelSelectionByProvider[pick.instanceId];
+              draftsByThreadKey[key] = {
+                ...draft,
+                activeProvider: pick.instanceId,
+                modelSelectionExplicit: true,
+                modelSelectionByProvider: {
+                  ...draft.modelSelectionByProvider,
+                  [pick.instanceId]: previous?.model === pick.model ? previous : pick,
+                },
+              };
+            }
+            return { draftsByThreadKey };
           });
         },
         setModelSelection: (threadRef, modelSelection, opts) => {

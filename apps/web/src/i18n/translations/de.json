@@ -24071,5 +24071,19 @@
   "b4143a13f7128a67": "Select model",
   "846db57c25342778": "All models",
   "673e2091fff2c855": "Modellnamen anzeigen",
-  "898797e2a2c6f0e1": "Modellnamen ausblenden"
+  "898797e2a2c6f0e1": "Modellnamen ausblenden",
+  "d12be2c59a967123": "Für diese Sitzung verwenden",
+  "de14d7b45db18890": "Auf alle offenen Sitzungen anwenden",
+  "425dd6ffab2bd740": "Als globalen Standard festlegen",
+  "c61b426078ac3e80": "Standardmodell gespeichert",
+  "0b074355ae3e0678": "Modell aktualisiert",
+  "04ce3a710ddaf54e": [
+    "Nächste Nachricht: ",
+    ["model"],
+    ". Aktualisierte Sitzungen: ",
+    ["count"],
+    ". Übersprungen: ",
+    ["skipped"],
+    "."
+  ]
 }

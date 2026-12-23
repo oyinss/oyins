@@ -1,3 +1,4 @@
+import { useModelScopeMenu } from "./useModelScopeMenu";
 import * as Schema from "effect/Schema";
 import { readLocalStorageValue, writeLocalStorageValue } from "~/hooks/useLocalStorage";
 import { T, useGT, useLocale, useMessages, plural, part } from "gt-react";
@@ -375,6 +376,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   /** The owning popup moves focus here when it opens (its `initialFocus`). */
   searchInputRef: RefObject<HTMLInputElement | null>;
   /** Wider popup, used when the composer footer sits under the list. */
+  allowScopeMenu?: boolean;
   wide?: boolean;
   onAddProvider?: () => void;
 }) {
@@ -392,6 +394,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     onRequestClose,
     onOpenProviderSetup,
   } = props;
+  const showScopeMenu = useModelScopeMenu(props.environmentId);
   const [searchQuery, setSearchQuery] = useState("");
   const modelListRef = useRef<LegendListRef | null>(null);
   const pickerContentRef = useRef<HTMLDivElement>(null);
@@ -1254,6 +1257,25 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                     disabledReason={disabledReason}
                     onMoveFavorite={
                       selectedInstanceId === "favorites" && !isSearching ? moveFavorite : undefined
+                    }
+                    onContextMenu={
+                      props.allowScopeMenu && !disabledReason && !model.isUnavailable
+                        ? (event) => {
+                            const slug = resolveSelectableModel(
+                              model.driverKind,
+                              model.slug,
+                              modelOptionsByInstance.get(model.instanceId) ?? [],
+                            );
+                            if (slug)
+                              void showScopeMenu(
+                                event,
+                                model.instanceId,
+                                slug,
+                                () => handleModelSelect(model.slug, model.instanceId),
+                                () => onRequestClose?.(),
+                              );
+                          }
+                        : undefined
                     }
                     onToggleFavorite={toggleFavorite}
                   />

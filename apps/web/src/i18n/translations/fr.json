@@ -24116,5 +24116,19 @@
   "b4143a13f7128a67": "Select model",
   "846db57c25342778": "All models",
   "673e2091fff2c855": "Afficher le nom du modèle",
-  "898797e2a2c6f0e1": "Masquer le nom du modèle"
+  "898797e2a2c6f0e1": "Masquer le nom du modèle",
+  "d12be2c59a967123": "Utiliser pour cette session",
+  "de14d7b45db18890": "Appliquer à toutes les sessions ouvertes",
+  "425dd6ffab2bd740": "Définir par défaut pour tous les projets",
+  "c61b426078ac3e80": "Modèle par défaut enregistré",
+  "0b074355ae3e0678": "Modèle mis à jour",
+  "04ce3a710ddaf54e": [
+    "Prochain message: ",
+    ["model"],
+    ". Sessions mises à jour: ",
+    ["count"],
+    ". Ignorées: ",
+    ["skipped"],
+    "."
+  ]
 }

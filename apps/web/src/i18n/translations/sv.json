@@ -23841,5 +23841,19 @@
   "b4143a13f7128a67": "Select model",
   "846db57c25342778": "All models",
   "673e2091fff2c855": "Visa modellnamn",
-  "898797e2a2c6f0e1": "Dölj modellnamn"
+  "898797e2a2c6f0e1": "Dölj modellnamn",
+  "d12be2c59a967123": "Använd för den här sessionen",
+  "de14d7b45db18890": "Tillämpa på alla öppna sessioner",
+  "425dd6ffab2bd740": "Ange som global standard",
+  "c61b426078ac3e80": "Standardmodell sparad",
+  "0b074355ae3e0678": "Modell uppdaterad",
+  "04ce3a710ddaf54e": [
+    "Nästa meddelande: ",
+    ["model"],
+    ". Uppdaterade sessioner: ",
+    ["count"],
+    ". Överhoppade: ",
+    ["skipped"],
+    "."
+  ]
 }

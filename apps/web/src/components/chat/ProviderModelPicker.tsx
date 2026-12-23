@@ -321,6 +321,9 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
           : (props.getModelDisabledReason?.(instanceId, model) ?? null)
       }
       onInstanceModelChange={handleInstanceModelChange}
+      allowScopeMenu={
+        props.isComposerOwned === true && !props.disabled && props.selectedModels === undefined
+      }
       wide={props.footer !== undefined}
     />
   );

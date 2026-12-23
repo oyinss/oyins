@@ -43,6 +43,7 @@ export const ModelListRow = memo(function ModelListRow(props: {
   jumpLabel?: string | null;
   disabledReason?: string | null;
   onMoveFavorite: ((source: string, target: string) => void) | undefined;
+  onContextMenu?: React.MouseEventHandler | undefined;
   onToggleFavorite: (instanceId: ProviderInstanceId, slug: string) => void;
 }) {
   const gt = useGT();
@@ -58,6 +59,7 @@ export const ModelListRow = memo(function ModelListRow(props: {
   const [dropTarget, setDropTarget] = useState(false);
   const row = (
     <ComboboxItem
+      onContextMenu={props.onContextMenu}
       hideIndicator
       selectedFill={false}
       index={props.index}

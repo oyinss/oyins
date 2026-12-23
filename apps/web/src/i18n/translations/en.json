@@ -23702,5 +23702,19 @@
   "b4143a13f7128a67": "Select model",
   "846db57c25342778": "All models",
   "673e2091fff2c855": "Show model name",
-  "898797e2a2c6f0e1": "Hide model name"
+  "898797e2a2c6f0e1": "Hide model name",
+  "d12be2c59a967123": "Use for this session",
+  "de14d7b45db18890": "Apply to all open sessions",
+  "425dd6ffab2bd740": "Set as global default",
+  "c61b426078ac3e80": "Default model saved",
+  "0b074355ae3e0678": "Model updated",
+  "04ce3a710ddaf54e": [
+    "Next message: ",
+    ["model"],
+    ". Sessions updated: ",
+    ["count"],
+    ". Skipped: ",
+    ["skipped"],
+    "."
+  ]
 }
