@@ -81,6 +81,7 @@ import packageJson from "../../package.json" with { type: "json" };
 import * as ServerConfig from "../config.ts";
 import { writeTerminalBrowserCommand } from "./browserCommand.ts";
 import * as ExecutionProfile from "../executionProfile.ts";
+import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import {
   mergeProviderInstanceEnvironment,
@@ -2323,6 +2324,7 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
   const executionProfileSettings = yield* Effect.serviceOption(
     ServerSettings.ServerSettingsService,
   );
+  const executionProfileProjects = yield* Effect.serviceOption(ProjectStore.ProjectStoreV2);
   const executionProfileProjectionStore = yield* Effect.serviceOption(
     ProjectionStore.ProjectionStoreV2,
   );
@@ -4161,6 +4163,8 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
           ...(Option.isSome(executionProfileSettings)
             ? { serverSettings: executionProfileSettings.value }
             : {}),
+          draftCwd: input.cwd,
+          projectStore: Option.getOrUndefined(executionProfileProjects),
           ...(Option.isSome(executionProfileProjectionStore)
             ? { projectionStore: executionProfileProjectionStore.value }
             : {}),

@@ -96,6 +96,10 @@ function activeProfileFor(
 }
 
 export interface ExecutionProfileDependencies {
+  readonly draftCwd?: string;
+  readonly projectStore?:
+    | import("./orchestration-v2/ProjectStore.ts").ProjectStoreV2["Service"]
+    | undefined;
   readonly projectionStore?: ProjectionStore.ProjectionStoreV2["Service"] | undefined;
   readonly serverSettings?: ServerSettings.ServerSettingsService["Service"] | undefined;
 }
@@ -199,9 +203,26 @@ export const layer = Layer.effect(
               : yield* dependencies.projectionStore
                   .getThread(threadId)
                   .pipe(Effect.catchCause(() => Effect.undefined));
+          // A draft can open a terminal before the first message creates its thread.
+          // Resolve its workspace for this launch only. Never pin a guessed profile.
+          if (thread === undefined) {
+            if (!dependencies.projectStore || !dependencies.draftCwd) return PERSONAL_PROFILE;
+            const project = yield* dependencies.projectStore
+              .findActiveByWorkspaceRoot(path.resolve(dependencies.draftCwd))
+              .pipe(Effect.catchCause(() => Effect.succeedNone));
+            if (Option.isNone(project)) return PERSONAL_PROFILE;
+            const settings = yield* loadSettings;
+            if (!settings) return PERSONAL_PROFILE;
+            return activeProfileFor(
+              resolveProjectSettings(settings, project.value.projectId).settings.executionProfile,
+              developmentRuntime,
+              sourceHome,
+              managedWorktreesDirectories(settings, config.worktreesDir, path, sourceHome),
+            );
+          }
           let profile: ExecutionProfile = DEFAULT_EXECUTION_PROFILE;
           let resolvedSettings: ServerSettingsValue | undefined = undefined;
-          if (thread !== undefined) {
+          {
             const activatedMs = Date.parse(current.activatedAt);
             const createdAtMs = DateTime.toEpochMillis(thread.createdAt);
             if (
@@ -210,7 +231,8 @@ export const layer = Layer.effect(
               createdAtMs >= activatedMs
             ) {
               resolvedSettings = yield* loadSettings;
-              if (resolvedSettings !== undefined) {
+              if (resolvedSettings === undefined) return PERSONAL_PROFILE;
+              {
                 profile = resolveProjectSettings(resolvedSettings, thread.projectId).settings
                   .executionProfile;
               }
