@@ -1,3 +1,4 @@
+import type { ExecutionProfile } from "@t3tools/contracts";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { contextMenuSourceOf } from "../contextMenuSource";
 import { workspaceAreaProps } from "../lib/workspaceFocus";
@@ -93,7 +94,7 @@ import { useClientSettings } from "../hooks/useSettings";
 import { getFileMetadataQueryAtom } from "../hooks/useFileMetadata";
 import { FileMetadataThreadContext } from "../hooks/FileMetadataThreadProvider";
 import { useLocalStorage } from "../hooks/useLocalStorage";
-import { attachedTerminalSessionAtom } from "../state/terminalSessions";
+import { attachedTerminalSessionAtom, useKnownTerminalSessions } from "../state/terminalSessions";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { serverEnvironment } from "../state/server";
 import { previewEnvironment } from "../state/preview";
@@ -1494,9 +1495,9 @@ interface ThreadTerminalDrawerProps {
   activeTerminalId: string;
   terminalGroups: ThreadTerminalGroup[];
   activeTerminalGroupId: string;
-  onSplitTerminal: () => void;
-  onSplitTerminalVertical: () => void;
-  onNewTerminal: () => void;
+  onSplitTerminal: (profile?: ExecutionProfile) => void;
+  onSplitTerminalVertical: (profile?: ExecutionProfile) => void;
+  onNewTerminal: (profile?: ExecutionProfile) => void;
   onHideTerminal?: () => void;
   toggleShortcutLabel?: string | undefined;
   splitShortcutLabel?: string | undefined;
@@ -1523,6 +1524,7 @@ function FloatingTerminalToolbar({ children }: { children: ReactNode }) {
 }
 
 interface TerminalActionButtonProps {
+  onContextMenu?: React.MouseEventHandler<HTMLButtonElement>;
   label: string;
   className: string;
   onClick: () => void;
@@ -1531,6 +1533,7 @@ interface TerminalActionButtonProps {
 }
 
 function TerminalActionButton({
+  onContextMenu,
   label,
   className,
   onClick,
@@ -1545,6 +1548,7 @@ function TerminalActionButton({
           <button
             type="button"
             className={cn(className, disabled && "opacity-64 cursor-not-allowed")}
+            onContextMenu={disabled ? undefined : onContextMenu}
             onClick={disabled ? undefined : onClick}
             aria-label={label}
             aria-disabled={disabled}
@@ -1595,6 +1599,7 @@ function TerminalSplitPanes({
   visible: boolean;
   keybindings: ResolvedKeybindingsConfig;
 }) {
+  const sessions = useKnownTerminalSessions({ environmentId: threadRef.environmentId, threadId });
   const gt = useGT();
   return (
     <div
@@ -1611,10 +1616,12 @@ function TerminalSplitPanes({
     >
       {terminalIds.map((terminalId) => {
         const terminalLaunchLocation = resolveLaunchLocation(terminalId);
+        const account = sessions?.find((session) => session.target.terminalId === terminalId)?.state
+          .summary?.executionProfile;
         return (
           <div
             key={terminalId}
-            className={`min-h-0 min-w-0 ${
+            className={`flex flex-col min-h-0 min-w-0 ${
               splitDirection === "vertical"
                 ? "border-t first:border-t-0"
                 : "border-l first:border-l-0"
@@ -1625,7 +1632,12 @@ function TerminalSplitPanes({
               }
             }}
           >
-            <div className="h-full">
+            {account && terminalIds.length > 1 && (
+              <div className="shrink-0 bg-muted/40 px-2 py-0.5 text-xs text-muted-foreground">
+                {account === "development" ? "ai-dev" : "oyins"}
+              </div>
+            )}
+            <div className="min-h-0 flex-1">
               <TerminalViewport
                 advancedTypography={advancedTypography}
                 threadRef={threadRef}
@@ -1978,6 +1990,28 @@ export default function ThreadTerminalDrawer({
       <X className="size-3.25" />
     </TerminalActionButton>
   );
+  const terminalProfiles = useAtomValue(
+    serverEnvironment.configValueAtom(threadRef.environmentId),
+    (config) => config?.terminalProfiles,
+  );
+  const profileMenu =
+    (launch: (profile?: ExecutionProfile) => void, split: boolean) =>
+    async (event: React.MouseEvent<HTMLButtonElement>) => {
+      if (!terminalProfiles) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!canOperateTerminal || (split && hasReachedSplitLimit)) return;
+      const choice = await readLocalApi()?.contextMenu.show(
+        [
+          { id: "inherit", label: split ? gt`Same as current` : gt`Default` },
+          { id: "development", label: gt`Development` + " (ai-dev)" },
+          { id: "personal", label: gt`Personal` + " (oyins)" },
+        ] as const,
+        { x: event.clientX, y: event.clientY },
+        contextMenuSourceOf(event),
+      );
+      if (choice) launch(choice === "inherit" ? undefined : choice);
+    };
   const onSplitTerminalAction = () => {
     if (!canOperateTerminal || hasReachedSplitLimit) return;
     onSplitTerminal();
@@ -2130,6 +2164,7 @@ export default function ThreadTerminalDrawer({
           <Button
             size="xs"
             variant="outline"
+            onContextMenu={profileMenu(onNewTerminal, false)}
             onClick={onNewTerminalAction}
             disabled={!canOperateTerminal}
           >
@@ -2160,6 +2195,7 @@ export default function ThreadTerminalDrawer({
                 ? "cursor-not-allowed opacity-64 hover:bg-transparent"
                 : "hover:bg-accent"
             }`}
+            onContextMenu={profileMenu(onSplitTerminal, true)}
             onClick={onSplitTerminalAction}
             label={splitTerminalActionLabel}
           >
@@ -2173,6 +2209,7 @@ export default function ThreadTerminalDrawer({
                 ? "cursor-not-allowed opacity-64 hover:bg-transparent"
                 : "hover:bg-accent"
             }`}
+            onContextMenu={profileMenu(onSplitTerminalVertical, true)}
             onClick={onSplitTerminalVerticalAction}
             label={splitTerminalVerticalActionLabel}
           >
@@ -2182,6 +2219,7 @@ export default function ThreadTerminalDrawer({
           <TerminalActionButton
             disabled={!canOperateTerminal}
             className="p-1 text-foreground/90 transition-colors hover:bg-accent"
+            onContextMenu={profileMenu(onNewTerminal, false)}
             onClick={onNewTerminalAction}
             label={newTerminalActionLabel}
           >
@@ -2238,6 +2276,7 @@ export default function ThreadTerminalDrawer({
                         ? "cursor-not-allowed opacity-64 hover:bg-transparent"
                         : "hover:bg-accent/70"
                     }`}
+                    onContextMenu={profileMenu(onSplitTerminal, true)}
                     onClick={onSplitTerminalAction}
                     label={splitTerminalActionLabel}
                   >
@@ -2250,6 +2289,7 @@ export default function ThreadTerminalDrawer({
                         ? "cursor-not-allowed opacity-64 hover:bg-transparent"
                         : "hover:bg-accent/70"
                     }`}
+                    onContextMenu={profileMenu(onSplitTerminalVertical, true)}
                     onClick={onSplitTerminalVerticalAction}
                     label={splitTerminalVerticalActionLabel}
                   >
@@ -2258,6 +2298,7 @@ export default function ThreadTerminalDrawer({
                   <TerminalActionButton
                     disabled={!canOperateTerminal}
                     className="inline-flex h-full items-center border-l border-border/70 px-1 text-foreground/90 transition-colors hover:bg-accent/70"
+                    onContextMenu={profileMenu(onNewTerminal, false)}
                     onClick={onNewTerminalAction}
                     label={newTerminalActionLabel}
                   >

@@ -1,3 +1,4 @@
+import type { ExecutionProfile } from "@t3tools/contracts";
 import {
   AuthTerminalOperateScope,
   AuthTerminalReadScope,
@@ -58,7 +59,7 @@ export function useThreadTerminalActions(threadRef: ScopedThreadRef | null) {
     threadRef !== null && readEnvironmentScope(threadRef.environmentId, AuthTerminalOperateScope);
 
   // Server lists lag and colliding ids share a PTY; without read access, suffix ids to avoid unseen sessions.
-  const allocateTerminalId = () => {
+  const allocateTerminalId = (unique = false) => {
     const ids = new Set([
       ...(knownSessions ?? []).map((session) => session.target.terminalId),
       ...drawerTerminalIds,
@@ -71,7 +72,7 @@ export function useThreadTerminalActions(threadRef: ScopedThreadRef | null) {
       knownSessions !== null &&
       threadRef !== null &&
       readEnvironmentScope(threadRef.environmentId, AuthTerminalReadScope);
-    return nextTerminalId([...ids], canReuse ? undefined : randomUUID());
+    return nextTerminalId([...ids], canReuse && !unique ? undefined : randomUUID());
   };
 
   const defaultLaunchLocation = (): TerminalLaunchLocation | null =>
@@ -87,6 +88,7 @@ export function useThreadTerminalActions(threadRef: ScopedThreadRef | null) {
 
   /** place mounts the destination before the server open resolves. */
   const launchTerminal = (input: {
+    readonly profile?: ExecutionProfile | undefined;
     readonly place: (terminalId: string) => void;
     readonly terminalId?: string;
     readonly location?: TerminalLaunchLocation | null;
@@ -97,13 +99,16 @@ export function useThreadTerminalActions(threadRef: ScopedThreadRef | null) {
     if (!threadRef || !canWrite() || !project) return null;
     const location = input.location ?? defaultLaunchLocation();
     if (!location) return null;
-    const terminalId = input.terminalId ?? allocateTerminalId();
+    const terminalId = input.profile
+      ? `${allocateTerminalId(true)}-${input.profile}`
+      : (input.terminalId ?? allocateTerminalId());
     input.place(terminalId);
     const result = openTerminalCommand({
       environmentId: threadRef.environmentId,
       input: {
         threadId: threadRef.threadId,
         terminalId,
+        ...(input.profile ? { executionProfile: input.profile } : {}),
         cwd: location.cwd,
         ...(location.worktreePath !== null ? { worktreePath: location.worktreePath } : {}),
         env: projectScriptRuntimeEnv({

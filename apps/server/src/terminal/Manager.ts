@@ -24,6 +24,7 @@ import {
   TerminalProviderInstanceNotFoundError,
   TerminalProviderEnvironmentError,
   TerminalResizeError,
+  TerminalProfileError,
   TerminalSessionLookupError,
   TerminalWriteError,
   type TerminalAttachInput,
@@ -52,7 +53,7 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import { SpawnExecutableResolution, mergePathEntries } from "@t3tools/shared/shell";
 
 import { acpRegistryManagedBinaryDirectories } from "@t3tools/provider-acp-registry/server/AcpRegistrySupport";
-import { getTerminalLabel } from "@t3tools/shared/terminalLabels";
+import { getTerminalLabel, terminalProfileOverride } from "@t3tools/shared/terminalLabels";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
@@ -206,6 +207,7 @@ export class TerminalCwdRecovery extends Context.Reference<
 export class TerminalManager extends Context.Service<
   TerminalManager,
   {
+    readonly terminalProfiles?: boolean;
     /** `closeOnInterrupt` closes what a cancelled open started before another open can reuse it. */
     readonly open: (
       input: TerminalOpenInput,
@@ -608,6 +610,9 @@ function summary(session: TerminalSessionState): TerminalSummary {
     exitSignal: session.exitSignal,
     hasRunningSubprocess: session.hasRunningSubprocess,
     label: terminalWireLabel(session),
+    ...(session.executionProfile.sourceHome === "/home/oyins"
+      ? { executionProfile: session.executionProfile.profile }
+      : {}),
     updatedAt: session.updatedAt,
   };
 }
@@ -4128,6 +4133,16 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
 
     const sessionKey = toSessionKey(requestedInput.threadId, terminalId);
     const input = withSharedGrid(sessionKey, requestedInput);
+    const requestedProfile = input.executionProfile;
+    const marker = terminalProfileOverride(terminalId);
+    if (
+      requestedProfile &&
+      (marker !== requestedProfile ||
+        Option.isNone(executionProfileService) ||
+        !executionProfileService.value.terminalProfiles)
+    ) {
+      return yield* new TerminalProfileError({ message: "Terminal profile is unavailable." });
+    }
     // A reopen can await history writes while its session still appears inactive.
     const existing = yield* Effect.acquireRelease(
       modifyManagerState((state) => {
@@ -4142,6 +4157,12 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
           if (canEvictSession(session)) yield* evictInactiveSessionsIfNeeded();
         }),
     );
+    // An attach after a server restart must not silently recreate an override under the thread account.
+    if (!existing && marker && !requestedProfile) {
+      return yield* new TerminalProfileError({
+        message: "Reopen this terminal with an explicit account.",
+      });
+    }
     if (!existing) {
       yield* flushPersist(input.threadId, terminalId);
       const inherited = yield* readHistory(input.threadId, terminalId);
@@ -4163,6 +4184,7 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
           ...(Option.isSome(executionProfileSettings)
             ? { serverSettings: executionProfileSettings.value }
             : {}),
+          ...(requestedProfile ? { terminalProfile: requestedProfile } : {}),
           draftCwd: input.cwd,
           projectStore: Option.getOrUndefined(executionProfileProjects),
           ...(Option.isSome(executionProfileProjectionStore)
@@ -4170,6 +4192,11 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
             : {}),
         },
       );
+      if (requestedProfile && activeExecutionProfile.profile !== requestedProfile) {
+        return yield* new TerminalProfileError({
+          message: "Requested terminal account is unavailable.",
+        });
+      }
       const session: TerminalSessionState = {
         threadId: input.threadId,
         executionProfile: activeExecutionProfile,
@@ -5009,6 +5036,11 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
     viewerId?: string,
     canWrite?: Effect.Effect<boolean>,
   ) {
+    if (!viewerId && terminalProfileOverride(input.terminalId) === "personal") {
+      return yield* new TerminalProfileError({
+        message: "Personal terminals require an interactive viewer.",
+      });
+    }
     const hold: { release?: (written: boolean) => void } = {};
     // A held line lets later input through only once it is written or has failed.
     return yield* writeInput(input, viewerId, hold, canWrite).pipe(
@@ -5231,6 +5263,8 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
   });
 
   return TerminalManager.of({
+    terminalProfiles:
+      Option.isSome(executionProfileService) && !!executionProfileService.value.terminalProfiles,
     open,
     getShell,
     attachStream,

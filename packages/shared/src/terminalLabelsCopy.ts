@@ -16,11 +16,17 @@ export function getTerminalLabel(terminalId: string, resolve: M = mSource): stri
  */
 export function resolveTerminalSessionLabel(
   terminalId: string,
-  summary: Pick<TerminalSummary, "label" | "hasRunningSubprocess"> | null | undefined,
+  summary:
+    | Pick<TerminalSummary, "label" | "hasRunningSubprocess" | "executionProfile">
+    | null
+    | undefined,
   resolve: M = mSource,
 ): string {
   const trimmed = summary?.label.trim();
   const isIdleDefault =
     !summary?.hasRunningSubprocess && trimmed === getServerTerminalLabel(terminalId);
-  return trimmed && !isIdleDefault ? trimmed : getTerminalLabel(terminalId, resolve);
+  const label = trimmed && !isIdleDefault ? trimmed : getTerminalLabel(terminalId, resolve);
+  return summary?.executionProfile
+    ? (summary.executionProfile === "development" ? "ai-dev" : "oyins") + " · " + label
+    : label;
 }

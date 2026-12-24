@@ -12255,5 +12255,8 @@
   "c9617ab259fda209": "Global default",
   "5ce00bbf41898068": "Use for open and future sessions",
   "f24a522e406d0c0a": "Provider switching unavailable",
-  "9cea1f67e27f5209": "Could not load session"
+  "9cea1f67e27f5209": "Could not load session",
+  "5d454b1b5c4b751e": "Execution profile",
+  "9cf081dbd1cf227d": "Development",
+  "b6a4441829c7269b": "Same as current"
 }

@@ -246,6 +246,7 @@ const TerminalSessionInput = Schema.Struct({
 export type TerminalSessionInput = typeof TerminalSessionInput.Encoded;
 
 export const TerminalOpenInput = Schema.Struct({
+  executionProfile: Schema.optional(Schema.Literals(["development", "personal"])),
   ...TerminalSessionInput.fields,
   cwd: NonBlankString,
   worktreePath: Schema.optional(Schema.NullOr(NonBlankString)),
@@ -380,6 +381,7 @@ export const TerminalSessionSnapshot = Schema.Struct({
 export type TerminalSessionSnapshot = typeof TerminalSessionSnapshot.Type;
 
 export const TerminalSummary = Schema.Struct({
+  executionProfile: Schema.optional(Schema.Literals(["development", "personal"])),
   threadId: Schema.String.check(Schema.isNonEmpty()),
   terminalId: Schema.String.check(Schema.isNonEmpty()),
   cwd: Schema.String.check(Schema.isNonEmpty()),
@@ -642,7 +644,13 @@ export class TerminalProcessChangedError extends Schema.TaggedError<TerminalProc
   {},
 ) {}
 
+export class TerminalProfileError extends Schema.TaggedError<TerminalProfileError>()(
+  "TerminalProfileError",
+  { message: Schema.String },
+) {}
+
 export const TerminalError = Schema.Union([
+  TerminalProfileError,
   TerminalCwdError,
   TerminalHistoryError,
   TerminalSessionLookupError,

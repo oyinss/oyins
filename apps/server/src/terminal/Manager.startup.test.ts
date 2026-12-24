@@ -1,3 +1,4 @@
+import { ExecutionProfileService } from "../executionProfile.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { it } from "@effect/vitest";
@@ -37,6 +38,49 @@ function fakePtyProcess(): PtyProcess {
 }
 
 it.layer(services, { excludeTestServices: true })("terminal startup deadlines", (it) => {
+  it.effect("isolates an interactive personal override from the thread default", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const cwd = yield* fs.makeTempDirectoryScoped();
+      const shells: string[] = [];
+      const manager = yield* makeWithOptions({
+        logsDir: cwd + "/logs",
+        env: { PATH: "/usr/bin" },
+        shellResolver: () => "/bin/sh",
+        ptyAdapter: {
+          spawn: (input) =>
+            Effect.sync(() => {
+              shells.push(input.shell);
+              return fakePtyProcess();
+            }),
+        },
+      }).pipe(
+        Effect.provideService(HostProcess.Platform, "linux"),
+        Effect.provideService(SpawnExecutableResolution, (command) => command),
+        Effect.provideService(ExecutionProfileService, {
+          terminalProfiles: true,
+          resolveForThread: (_, deps) =>
+            Effect.succeed(
+              deps.terminalProfile === "personal"
+                ? { profile: "personal" }
+                : {
+                    profile: "development",
+                    sourceHome: "/home/oyins",
+                    development: { helper: "/test/helper", home: "/home/ai-dev" },
+                  },
+            ),
+        }),
+      );
+      const input = { cwd, threadId: "thread", terminalId: "term-1-personal" };
+      expect((yield* Effect.flip(manager.open(input)))._tag).toBe("TerminalProfileError");
+      yield* manager.open({ ...input, executionProfile: "personal" });
+      expect((yield* Effect.flip(manager.write({ ...input, data: "blocked" })))._tag).toBe(
+        "TerminalProfileError",
+      );
+      yield* manager.open({ ...input, terminalId: "term-2" });
+      expect(shells).toEqual(["/bin/sh", "/test/helper"]);
+    }),
+  );
   it.effect.each([
     { name: "reports a timeout when no shell resolves", stalled: "lookup", fallback: false },
     { name: "starts a fallback shell after a lookup stalls", stalled: "lookup", fallback: true },

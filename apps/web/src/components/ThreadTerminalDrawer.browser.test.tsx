@@ -245,6 +245,7 @@ vi.mock("../state/terminalSessions", async () => {
     });
   };
   return {
+    useKnownTerminalSessions: () => [],
     attachedTerminalSessionAtom: (environmentId: EnvironmentId, terminal: { threadId: ThreadId }) =>
       session(environmentId, terminal.threadId),
   };

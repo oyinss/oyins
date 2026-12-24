@@ -96,6 +96,7 @@ function activeProfileFor(
 }
 
 export interface ExecutionProfileDependencies {
+  readonly terminalProfile?: ExecutionProfile;
   readonly draftCwd?: string;
   readonly projectStore?:
     | import("./orchestration-v2/ProjectStore.ts").ProjectStoreV2["Service"]
@@ -105,6 +106,7 @@ export interface ExecutionProfileDependencies {
 }
 
 export interface ExecutionProfileServiceShape {
+  readonly terminalProfiles?: boolean;
   readonly resolveForThread: (
     threadId: ThreadId,
     dependencies: ExecutionProfileDependencies,
@@ -184,6 +186,18 @@ export const layer = Layer.effect(
             );
           });
           const current = yield* Ref.get(stateRef);
+          // An explicit terminal must never pin or modify the agent's thread profile.
+          if (dependencies.terminalProfile) {
+            const settings = yield* loadSettings;
+            return activeProfileFor(
+              dependencies.terminalProfile,
+              developmentRuntime,
+              sourceHome,
+              settings
+                ? managedWorktreesDirectories(settings, config.worktreesDir, path, sourceHome)
+                : [config.worktreesDir],
+            );
+          }
           const existing = current.threads[threadId];
           if (existing !== undefined) {
             if (existing !== "development") {
@@ -259,6 +273,10 @@ export const layer = Layer.effect(
     });
 
     return ExecutionProfileService.of({
+      terminalProfiles:
+        Option.isSome(developmentRuntime) &&
+        developmentRuntime.value.home === "/home/ai-dev" &&
+        sourceHome === "/home/oyins",
       resolveForThread: resolveForThreadLogic,
     });
   }),

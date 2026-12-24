@@ -5,6 +5,14 @@ import { findReusableProjectScriptTerminal } from "./projectScriptTerminal";
 describe("findReusableProjectScriptTerminal", () => {
   it.each([
     {
+      name: "keeps scripts out of account overrides",
+      drawerTerminalIds: ["term-1-personal", "term-2-development", "term-3"],
+      activeTerminalId: "term-1-personal",
+      panelTerminalIds: [],
+      runningTerminalIds: [],
+      expected: "term-3",
+    },
+    {
       name: "never reuses a right-panel terminal, even when stale in drawer state",
       drawerTerminalIds: ["term-1"],
       activeTerminalId: "term-1",

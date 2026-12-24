@@ -11,6 +11,11 @@ import { act, render } from "../../test/render";
 import { RightPanelTabs, type RightPanelTabsProps } from "./RightPanelTabs";
 import { subscribePreviewAction } from "./preview/previewActionBus";
 
+vi.mock("../state/entities", async (original) => ({
+  ...(await original<typeof import("../state/entities")>()),
+  useServerConfigs: () => new Map([["environment-local", { terminalProfiles: true }]]),
+}));
+
 const navigateHistory = vi.hoisted(() => vi.fn());
 const showContextMenu = vi.hoisted(() => vi.fn());
 vi.mock("../navigationHistory", () => ({ canNavigateHistory: () => true, navigateHistory }));
@@ -157,6 +162,20 @@ async function pressModT() {
 }
 
 describe("add surface launcher", () => {
+  it("opens a personal terminal from the terminal submenu", async () => {
+    using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux x86_64");
+    const onAddTerminal = vi.fn();
+    await using _screen = await render(
+      panel(DIFF_SURFACE, [DIFF_SURFACE], {
+        onAddTerminal,
+        keybindings: DEFAULT_RESOLVED_KEYBINDINGS,
+      }),
+    );
+    expect(await pressModT()).toBe(true);
+    await page.getByRole("menuitem", { name: /Terminal/ }).hover();
+    await page.getByText("Personal (oyins)").click();
+    expect(onAddTerminal).toHaveBeenCalledExactlyOnceWith("personal");
+  });
   it("keeps menu focus and surface shortcuts working when Mod+T is pressed again while the Add menu is open", async () => {
     using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux x86_64");
     const onAddFiles = vi.fn();

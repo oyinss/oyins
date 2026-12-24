@@ -1,3 +1,4 @@
+import type { ExecutionProfile } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { mSource, msg, T, useGT, useMessages } from "gt-react";
 import { contextMenuSourceOf } from "../contextMenuSource";
@@ -177,7 +178,7 @@ export interface RightPanelTabsProps {
   onAddBrowser: () => void;
   /** Keep separate from the DOM click handler so a MouseEvent cannot become a profile id. */
   onAddBrowserInProfile: (profileId: string) => void;
-  onAddTerminal: () => void;
+  onAddTerminal: (profile?: ExecutionProfile) => void;
   onAddDiff: () => void;
   onAddFiles: () => void;
   onAddPullRequest: () => void;
@@ -371,8 +372,9 @@ function RightPanelEmptyState(props: {
   open: boolean;
   onAddBrowser: () => void;
   onAddBrowserInProfile: (profileId: string) => void;
+  terminalProfiles: boolean;
   browserProfiles: ReadonlyArray<{ readonly id: string; readonly name: string }>;
-  onAddTerminal: () => void;
+  onAddTerminal: (profile?: ExecutionProfile) => void;
   onAddDiff: () => void;
   onAddFiles: () => void;
   onAddPullRequest: () => void;
@@ -412,7 +414,7 @@ function RightPanelEmptyState(props: {
       shortcut: "T",
       available: props.terminalAvailable,
       disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.terminal),
-      onClick: props.onAddTerminal,
+      onClick: () => props.onAddTerminal(),
     },
     {
       label: msg("Files"),
@@ -604,6 +606,30 @@ function RightPanelEmptyState(props: {
                   </span>
                   <Kbd>{action.shortcut}</Kbd>
                 </button>
+                {props.terminalProfiles && action.available && action.label === "Terminal" ? (
+                  <Menu>
+                    <MenuTrigger
+                      render={
+                        <Button
+                          aria-label={gt`Execution profile`}
+                          className="absolute top-1/2 right-8 -translate-y-1/2"
+                          size="icon-xs"
+                          variant="ghost-muted"
+                        />
+                      }
+                    >
+                      <ChevronDown className="size-3.5" />
+                    </MenuTrigger>
+                    <MenuPopup align="end">
+                      <MenuItem onClick={() => props.onAddTerminal("development")}>
+                        {gt`Development` + " (ai-dev)"}
+                      </MenuItem>
+                      <MenuItem onClick={() => props.onAddTerminal("personal")}>
+                        {gt`Personal` + " (oyins)"}
+                      </MenuItem>
+                    </MenuPopup>
+                  </Menu>
+                ) : null}
                 {action.label === "Browser" && props.browserProfiles.length > 1 ? (
                   <Menu>
                     <MenuTrigger
@@ -1299,6 +1325,9 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
   const messages = useMessages();
   const focusedSurface = props.surfaces.find((surface) => surface.id === props.activeSurfaceId);
   const ownsDesktopTitleBar = isElectron && props.mode === "inline";
+  const configs = useServerConfigs();
+  const terminalProfiles =
+    !!props.environmentId && !!configs.get(props.environmentId)?.terminalProfiles;
   const browserProfiles = useBrowserDefaults().profiles;
   const { resolvedTheme } = useTheme();
   const tabListRef = useRef<HTMLDivElement>(null);
@@ -1386,7 +1415,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
       shortcut: "T",
       available: props.terminalAvailable,
       disabledReason: messages(SURFACE_DISABLED_REASONS.terminal),
-      onClick: props.onAddTerminal,
+      onClick: () => props.onAddTerminal(),
     },
     {
       label: msg("Files"),
@@ -1867,6 +1896,41 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
                   >
                     {addSurfaceActions.map((action) => {
                       const Icon = action.icon;
+                      if (terminalProfiles && action.label === "Terminal" && action.available) {
+                        return (
+                          <MenuSub key={action.label}>
+                            <MenuSubTrigger
+                              aria-keyshortcuts={action.shortcut}
+                              onClick={(event) => {
+                                if (
+                                  "pointerType" in event.nativeEvent &&
+                                  event.nativeEvent.pointerType === "touch"
+                                )
+                                  return;
+                                setAddSurfaceMenuOpen(false);
+                                props.onAddTerminal();
+                              }}
+                            >
+                              <Icon />
+                              {messages(action.label)}
+                              <MenuShortcut>{action.shortcut}</MenuShortcut>
+                            </MenuSubTrigger>
+                            <MenuSubPopup>
+                              <MenuItem
+                                onClick={() => props.onAddTerminal()}
+                              >{gt`Default`}</MenuItem>
+                              <MenuItem onClick={() => props.onAddTerminal("development")}>
+                                <span className="size-2 rounded-full bg-diff-addition" />
+                                {gt`Development` + " (ai-dev)"}
+                              </MenuItem>
+                              <MenuItem onClick={() => props.onAddTerminal("personal")}>
+                                <span className="size-2 rounded-full bg-oyins-mark" />
+                                {gt`Personal` + " (oyins)"}
+                              </MenuItem>
+                            </MenuSubPopup>
+                          </MenuSub>
+                        );
+                      }
                       if (action.label === "Browser" && action.available) {
                         return (
                           <MenuSub key={action.label}>
@@ -1993,6 +2057,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             open={props.open ?? true}
             onAddBrowser={props.onAddBrowser}
             onAddBrowserInProfile={props.onAddBrowserInProfile}
+            terminalProfiles={terminalProfiles}
             browserProfiles={browserProfiles}
             onAddTerminal={props.onAddTerminal}
             onAddDiff={props.onAddDiff}

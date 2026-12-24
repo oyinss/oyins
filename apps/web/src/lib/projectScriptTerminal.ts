@@ -1,4 +1,4 @@
-import { terminalNumber } from "@t3tools/shared/terminalLabels";
+import { terminalNumber, terminalProfileOverride } from "@t3tools/shared/terminalLabels";
 
 /**
  * Project actions reuse only an idle drawer terminal (the active one first). Right-panel ids are
@@ -16,6 +16,7 @@ export function findReusableProjectScriptTerminal(input: {
   const idleDrawerTerminalIds = input.drawerTerminalIds.filter(
     (terminalId) =>
       terminalNumber(terminalId) !== undefined &&
+      terminalProfileOverride(terminalId) === undefined &&
       !input.panelTerminalIds.has(terminalId) &&
       !input.runningTerminalIds.includes(terminalId) &&
       !input.closingTerminalIds.includes(terminalId),

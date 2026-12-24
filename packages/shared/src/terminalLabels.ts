@@ -1,5 +1,13 @@
+import type { ExecutionProfile } from "@t3tools/contracts";
+
+export function terminalProfileOverride(id: string): ExecutionProfile | undefined {
+  if (id.endsWith("-development")) return "development";
+  if (id.endsWith("-personal")) return "personal";
+  return undefined;
+}
+
 export function terminalNumber(terminalId: string): string | undefined {
-  return /^term(?:inal)?-(\d+)(?:-[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})?$/i.exec(
+  return /^term(?:inal)?-(\d+)(?:-[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})?(?:-personal|-development)?$/i.exec(
     terminalId,
   )?.[1];
 }

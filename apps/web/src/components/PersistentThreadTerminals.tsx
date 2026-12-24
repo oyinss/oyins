@@ -1,3 +1,5 @@
+import { terminalProfileOverride } from "@t3tools/shared/terminalLabels";
+import type { ExecutionProfile } from "@t3tools/contracts";
 import {
   AuthTerminalOperateScope,
   type EnvironmentId,
@@ -162,24 +164,34 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
     storeSetTerminalHeight(threadRef, height);
   };
 
-  const launchDrawerTerminal = (place: (terminalId: string) => void) => {
+  const launchDrawerTerminal = (
+    place: (terminalId: string) => void,
+    profile?: ExecutionProfile,
+  ) => {
     if (!cwd) return;
     const launched = terminalActions.launchTerminal({
       place,
+      profile,
       location: { cwd, worktreePath: effectiveWorktreePath },
     });
     if (!launched) return;
     if (visible) focusTerminal(threadRef, launched.terminalId);
     void launched.result;
   };
-  const splitTerminal = useStableCallback(() =>
-    launchDrawerTerminal((terminalId) => storeSplitTerminal(threadRef, terminalId)),
+  const splitTerminal = useStableCallback((profile?: ExecutionProfile) =>
+    launchDrawerTerminal(
+      (terminalId) => storeSplitTerminal(threadRef, terminalId),
+      profile ?? terminalProfileOverride(terminalUiState.activeTerminalId),
+    ),
   );
-  const splitTerminalVertical = useStableCallback(() =>
-    launchDrawerTerminal((terminalId) => storeSplitTerminalVertical(threadRef, terminalId)),
+  const splitTerminalVertical = useStableCallback((profile?: ExecutionProfile) =>
+    launchDrawerTerminal(
+      (terminalId) => storeSplitTerminalVertical(threadRef, terminalId),
+      profile ?? terminalProfileOverride(terminalUiState.activeTerminalId),
+    ),
   );
-  const createNewTerminal = useStableCallback(() =>
-    launchDrawerTerminal((terminalId) => storeNewTerminal(threadRef, terminalId)),
+  const createNewTerminal = useStableCallback((profile?: ExecutionProfile) =>
+    launchDrawerTerminal((terminalId) => storeNewTerminal(threadRef, terminalId), profile),
   );
 
   const activateTerminal = (terminalId: string) => {
@@ -264,9 +276,9 @@ export interface PersistentThreadTerminalPanelProps {
   launchContext: PersistentTerminalLaunchContext | null;
   keybindings: ResolvedKeybindingsConfig;
   onAddTerminalContext: (selection: TerminalContextSelection) => void;
-  onSplitTerminal: () => void;
-  onSplitTerminalVertical: () => void;
-  onNewTerminal: () => void;
+  onSplitTerminal: (profile?: ExecutionProfile) => void;
+  onSplitTerminalVertical: (profile?: ExecutionProfile) => void;
+  onNewTerminal: (profile?: ExecutionProfile) => void;
   onActiveTerminalChange: (terminalId: string) => void;
   onCloseTerminal: (terminalId: string, threadRef?: ScopedThreadRef) => void;
   splitShortcutLabel?: string | undefined;

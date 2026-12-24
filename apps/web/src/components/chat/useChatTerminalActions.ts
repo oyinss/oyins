@@ -1,3 +1,5 @@
+import { terminalProfileOverride } from "@t3tools/shared/terminalLabels";
+import type { ExecutionProfile } from "@t3tools/contracts";
 import { useMessages, msg } from "gt-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 
@@ -179,9 +181,13 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
     setTerminalOpen(nextOpen);
   };
   const toggleTerminalVisibilityStable = useStableCallback(toggleTerminalVisibility);
-  const splitTerminal = (direction: "horizontal" | "vertical" = "horizontal") => {
+  const splitTerminal = (
+    direction: "horizontal" | "vertical" = "horizontal",
+    profile?: ExecutionProfile,
+  ) => {
     if (!activeThreadRef || hasReachedSplitLimit) return;
     const launched = terminalActions.launchTerminal({
+      profile: profile ?? terminalProfileOverride(terminalUiState.activeTerminalId),
       place: (terminalId) =>
         direction === "vertical"
           ? storeSplitTerminalVertical(activeThreadRef, terminalId)
@@ -192,9 +198,10 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
     void launched.result;
   };
   const splitTerminalStable = useStableCallback(splitTerminal);
-  const createNewTerminal = () => {
+  const createNewTerminal = (profile?: ExecutionProfile) => {
     if (!activeThreadRef) return;
     const launched = terminalActions.launchTerminal({
+      profile: profile,
       place: (terminalId) => storeNewTerminal(activeThreadRef, terminalId),
     });
     if (!launched) return;
@@ -334,9 +341,10 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
     );
   };
   const runShellCommandStable = useStableCallback(runShellCommand);
-  const addTerminalSurface = () => {
+  const addTerminalSurface = (profile?: ExecutionProfile) => {
     if (!activeThreadRef) return;
     const launched = terminalActions.launchTerminal({
+      profile: profile,
       place: (terminalId) =>
         useRightPanelStore.getState().openTerminal(activeThreadRef, terminalId),
     });
@@ -345,7 +353,10 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
     void launched.result;
   };
   const addTerminalSurfaceStable = useStableCallback(addTerminalSurface);
-  const splitPanelTerminal = (direction: "horizontal" | "vertical" = "horizontal") => {
+  const splitPanelTerminal = (
+    direction: "horizontal" | "vertical" = "horizontal",
+    profile?: ExecutionProfile,
+  ) => {
     if (
       !activeThreadRef ||
       activeRightPanelSurface?.kind !== "terminal" ||
@@ -355,6 +366,7 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
     }
     const surfaceId = activeRightPanelSurface.id;
     const launched = terminalActions.launchTerminal({
+      profile: profile ?? terminalProfileOverride(activeRightPanelSurface.activeTerminalId),
       place: (terminalId) =>
         useRightPanelStore
           .getState()
@@ -364,9 +376,11 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
     focusTerminal(activeThreadRef, launched.terminalId);
     void launched.result;
   };
-  const splitPanelTerminalStable = useStableCallback(splitPanelTerminal);
-  const splitPanelTerminalVertical = () => {
-    splitPanelTerminal("vertical");
+  const splitPanelTerminalStable = useStableCallback((profile?: ExecutionProfile) =>
+    splitPanelTerminal("horizontal", profile),
+  );
+  const splitPanelTerminalVertical = (profile?: ExecutionProfile) => {
+    splitPanelTerminal("vertical", profile);
   };
   const splitPanelTerminalVerticalStable = useStableCallback(splitPanelTerminalVertical);
   const activatePanelTerminal = (terminalId: string) => {
