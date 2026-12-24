@@ -1,7 +1,14 @@
+import * as Fiber from "effect/Fiber";
+import { it as effectIt } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import { Atom, AtomRegistry } from "effect/reactivity";
+import { EMPTY_ENVIRONMENT_THREAD_STATE } from "./threadState.ts";
 import { describe, expect, it } from "vite-plus/test";
 import { RunId, type OrchestrationV2ThreadProjection } from "@t3tools/contracts";
 
 import {
+  checkThreadHandoff,
   canForkProjectedAssistantItem,
   deriveThreadQueueWorkflowState,
   resolveLatestMergeBackRun,
@@ -34,6 +41,30 @@ const capabilities = (input?: {
   }) as never;
 
 describe("thread workflows", () => {
+  effectIt.effect("waits for inactive session details before checking handoff", () =>
+    Effect.gen(function* () {
+      const registry = AtomRegistry.make();
+      const state = Atom.make(EMPTY_ENVIRONMENT_THREAD_STATE);
+      const pending = yield* checkThreadHandoff(registry, state).pipe(
+        Effect.forkChild({ startImmediately: true }),
+      );
+      registry.set(state, {
+        ...EMPTY_ENVIRONMENT_THREAD_STATE,
+        status: "live",
+        data: Option.some({
+          thread: { historyOrigin: "v1_import" },
+          providerSessions: [],
+          providerThreads: [],
+          runs: [],
+        } as unknown as OrchestrationV2ThreadProjection),
+      });
+      expect(yield* Fiber.join(pending)).toBe(true);
+      registry.set(state, { ...EMPTY_ENVIRONMENT_THREAD_STATE, status: "deleted" });
+      expect(yield* checkThreadHandoff(registry, state)).toBeNull();
+      registry.dispose();
+    }),
+  );
+
   it.each([
     ["queue only", { queued: true }, false, false, false],
     ["session still attaching", undefined, false, false, true],

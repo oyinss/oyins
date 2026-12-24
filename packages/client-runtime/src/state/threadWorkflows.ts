@@ -1,3 +1,8 @@
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import * as Stream from "effect/Stream";
+import { AtomRegistry, type Atom } from "effect/reactivity";
+import type { EnvironmentThreadState } from "./threadState.ts";
 import {
   type ChatAttachment,
   isCompactionCommandMessage,
@@ -173,6 +178,26 @@ export function threadCanSteer(
     run: projection?.runs.find((run) => run.id === input.activeRunId),
     messages: projection?.messages,
   });
+}
+
+// Inactive threads can have an empty detail atom until the first subscriber mounts it.
+export function checkThreadHandoff(
+  registry: AtomRegistry.AtomRegistry,
+  state: Atom.Atom<EnvironmentThreadState>,
+) {
+  return AtomRegistry.toStream(registry, state).pipe(
+    Stream.filter(
+      (value) =>
+        value.status === "live" || value.status === "deleted" || Option.isSome(value.error),
+    ),
+    Stream.runHead,
+    Effect.timeoutOption("12 seconds"),
+    Effect.map((result) => {
+      const value = Option.getOrUndefined(Option.flatten(result));
+      if (value?.status !== "live" || Option.isNone(value.data)) return null;
+      return threadSupportsProviderHandoff(value.data.value);
+    }),
+  );
 }
 
 export function threadSupportsProviderHandoff(projection: Projection | null | undefined): boolean {
