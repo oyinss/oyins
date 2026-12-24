@@ -643,6 +643,7 @@ type MessagesTimelineRowContent =
     }
   | {
       kind: "work-toggle";
+      outcome?: "done" | "stopped";
       id: string;
       createdAt: string;
       runId?: RunId | null;
@@ -2692,6 +2693,14 @@ export function deriveMessagesTimelineRows(
             runId: timelineEntry.entry.runId ?? null,
             groupId,
             hiddenCount: visibleGroupedEntries.length,
+            ...(visibleGroupedEntries.some(
+              (e) => e.toolLifecycleStatus === "stopped" || e.toolLifecycleStatus === "declined",
+            )
+              ? { outcome: "stopped" as const }
+              : visibleGroupedEntries.length &&
+                  visibleGroupedEntries.every((e) => e.toolLifecycleStatus === "completed")
+                ? { outcome: "done" as const }
+                : {}),
             expanded,
             summary:
               singleEntry !== null && !workLogEntryIsToolLike(singleEntry)

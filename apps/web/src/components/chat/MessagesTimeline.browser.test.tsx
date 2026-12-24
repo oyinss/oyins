@@ -3142,3 +3142,54 @@ it("fills a secret request field that holds only whitespace from a composer past
   expect(filled).toBe(true);
   expect(input.value).toBe("sk-test-dummy-value");
 });
+
+it.each(["dark", "light"] as const)(
+  "keeps concurrent tool indicators independent in %s mode",
+  async (resolvedTheme) => {
+    setup();
+    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, toolCallVisibility: "showAll" });
+    using _settings = {
+      [Symbol.dispose]: () => __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS),
+    };
+    const runId = RunId.make("run-1");
+    const entries = ["running", "completed", "failed", "cancelled", "pending"].map(
+      (status, index) =>
+        work("indicator-" + index, {
+          runId,
+          label: "command " + index,
+          tone: "tool",
+          itemType: "command_execution",
+          toolLifecycleStatus:
+            status === "cancelled"
+              ? "stopped"
+              : status === "pending" || status === "running"
+                ? "inProgress"
+                : status,
+          projectedItem: v2Item("command_execution", {
+            id: "indicator-" + index,
+            status,
+            input: "npm test",
+            startedAt: DateTime.makeUnsafe(CREATED_AT),
+            completedAt:
+              index > 0 && index < 4 ? DateTime.makeUnsafe(Date.parse(CREATED_AT) + 72000) : null,
+            output: "4/12 tests",
+          }),
+        }),
+    );
+    await using screen = await renderTimeline(entries, {
+      resolvedTheme,
+      isWorking: true,
+      latestRun: { runId, status: "running" } as never,
+    });
+    const toggle = screen.container.querySelector<HTMLElement>("button[aria-expanded=false]");
+    if (toggle) await click(toggle);
+    await vi.waitFor(() => expect(screen.container.querySelector("[data-oy-track]")).toBeTruthy());
+    expect(
+      [...screen.container.querySelectorAll<HTMLElement>("[data-oy-activity]")].map(
+        (el) => el.dataset.state,
+      ),
+    ).toEqual(expect.arrayContaining(["running", "done", "failed", "stopped", "pending"]));
+    expect(screen.container.querySelectorAll("[data-oy-track]")).toHaveLength(1);
+    expect(screen.container.textContent).toContain("4/12");
+  },
+);

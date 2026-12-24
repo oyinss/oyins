@@ -1,3 +1,4 @@
+import { ActivityIcon, ActivityTime, ActivityTrack, useActivity } from "./AgentActivity";
 import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
 import {
   type WorkEntryIconName,
@@ -292,7 +293,7 @@ function ExpandedWorkGroupEntries({
   }, [updateScrollFades]);
 
   const renderEntry = ({ item }: { item: TimelineWorkEntry }) => (
-    <div className="min-h-7">
+    <div className="min-h-7" data-oy-connected={item.id !== entries[0]?.id || undefined}>
       <SimpleWorkEntryRow key={item.id} workEntry={item} workspaceRoot={workspaceRoot} />
     </div>
   );
@@ -528,7 +529,9 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
       dir={textDirection(label)}
       iconName={row.label === undefined ? "brain" : "bot"}
       iconNode={
-        providerStarting === null ? undefined : (
+        providerStarting === null ? (
+          <ActivityIcon state={live ? "running" : "waiting"} />
+        ) : (
           <ProviderStartingIcon
             environmentId={ctx.activeThreadEnvironmentId ?? null}
             instanceId={providerStarting.instanceId}
@@ -701,11 +704,12 @@ export function LiveWorkEntryTimelineRow({
   const threadLabel = threadReadLabel(label, row.entry, threadTarget, m);
 
   const item = row.entry.projectedItem?.item;
+  const failed = workEntryDisplayIndicatesToolFailure(row.entry);
+  const activity = useActivity(row.entry, failed);
   const pendingApproval =
     item?.type === "approval_request" ? ctx.pendingApprovals.get(item.requestId) : undefined;
   if (pendingApproval) return <TimelinePendingApprovalRow approval={pendingApproval} />;
 
-  const failed = workEntryDisplayIndicatesToolFailure(row.entry);
   const thoughtLine =
     row.thought && !row.expanded
       ? liveThoughtLine(row.thought.detail ?? "", sliceThoughtPreviewSource)
@@ -720,7 +724,7 @@ export function LiveWorkEntryTimelineRow({
     <button
       type="button"
       className={cn(
-        "group/live-work flex w-full max-w-full cursor-pointer rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70",
+        "group/live-work relative flex w-full max-w-full cursor-pointer rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70",
         thoughtLine ? "flex-col items-start" : "min-h-6 items-center",
       )}
       aria-label={
@@ -787,8 +791,13 @@ export function LiveWorkEntryTimelineRow({
         iconName={workEntryIconName(row.entry)}
         toolIcon={row.entry.toolIcon ?? row.entry.toolSource?.icon ?? serverIcon}
         failed={failed}
-        active={row.active}
+        iconNode={activity ? <ActivityIcon state={activity} /> : undefined}
+        active={
+          row.active && ctx.pendingApprovals.size === 0 && (!activity || activity === "running")
+        }
       />
+      <ActivityTime entry={row.entry} state={activity} />
+      <ActivityTrack entry={row.entry} state={activity} />
     </button>
   );
 }
@@ -806,6 +815,7 @@ export function WorkGroupToggleTimelineRow({
       iconName={row.toolSurface ?? toolGroupSummaryIconName(row.summaryKind)}
       toolIcon={row.toolIcon ?? serverIcon}
       failed={row.hasFailure}
+      outcome={row.outcome}
       expanded={row.expanded}
       createdAt={row.createdAt}
       timestampFormat={ctx.timestampFormat}
@@ -819,6 +829,7 @@ function WorkGroupHeader(props: {
   iconName: WorkEntryIconName;
   toolIcon?: ToolActivityIcon | undefined;
   failed?: boolean | undefined;
+  outcome?: "done" | "stopped" | undefined;
   expanded: boolean;
   createdAt: string;
   timestampFormat: TimestampFormat;
@@ -831,12 +842,16 @@ function WorkGroupHeader(props: {
       aria-expanded={props.expanded}
       onClick={props.onToggle}
       icon={
-        <ToolActivityIconView
-          icon={props.toolIcon}
-          fallbackName={props.iconName}
-          className="size-4 shrink-0 stroke-2 text-icon-muted"
-          muted
-        />
+        props.failed || props.outcome ? (
+          <ActivityIcon state={props.failed ? "failed" : (props.outcome ?? "stopped")} />
+        ) : (
+          <ToolActivityIconView
+            icon={props.toolIcon}
+            fallbackName={props.iconName}
+            className="size-4 shrink-0 stroke-2 text-icon-muted"
+            muted
+          />
+        )
       }
       label={<span className="block truncate">{props.label}</span>}
       trailing={
