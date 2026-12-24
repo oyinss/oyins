@@ -19,6 +19,9 @@ import {
 import {
   Plus,
   Square,
+  ShieldCheck,
+  UserRound,
+  CornerDownRight,
   SquareSplitHorizontal,
   SquareSplitVertical,
   TerminalSquare,
@@ -1524,6 +1527,7 @@ function FloatingTerminalToolbar({ children }: { children: ReactNode }) {
 }
 
 interface TerminalActionButtonProps {
+  profiles?: { launch: (profile?: ExecutionProfile) => void; split: boolean } | undefined;
   onContextMenu?: React.MouseEventHandler<HTMLButtonElement>;
   label: string;
   className: string;
@@ -1533,6 +1537,7 @@ interface TerminalActionButtonProps {
 }
 
 function TerminalActionButton({
+  profiles,
   onContextMenu,
   label,
   className,
@@ -1540,16 +1545,40 @@ function TerminalActionButton({
   children,
   disabled,
 }: TerminalActionButtonProps) {
+  const gt = useGT();
+  const [open, setOpen] = useState(false);
+  const choices = !disabled && profiles;
+  const select = (profile?: ExecutionProfile) => {
+    setOpen(false);
+    profiles?.launch(profile);
+  };
   return (
-    <Popover>
+    <Popover
+      open={open}
+      onOpenChange={(next, details) => setOpen(next && details.reason !== "trigger-press")}
+    >
       <PopoverTrigger
         openOnHover
         render={
           <button
             type="button"
             className={cn(className, disabled && "opacity-64 cursor-not-allowed")}
-            onContextMenu={disabled ? undefined : onContextMenu}
-            onClick={disabled ? undefined : onClick}
+            onContextMenu={
+              disabled
+                ? undefined
+                : (event) => {
+                    setOpen(false);
+                    onContextMenu?.(event);
+                  }
+            }
+            onClick={
+              disabled
+                ? undefined
+                : () => {
+                    setOpen(false);
+                    onClick();
+                  }
+            }
             aria-label={label}
             aria-disabled={disabled}
           />
@@ -1557,15 +1586,46 @@ function TerminalActionButton({
       >
         {children}
       </PopoverTrigger>
-      <PopoverPopup
-        tooltipStyle
-        side="bottom"
-        sideOffset={6}
-        align="center"
-        className="pointer-events-none select-none"
-      >
-        {label}
-      </PopoverPopup>
+      {choices ? (
+        <PopoverPopup
+          padding="none"
+          align="end"
+          sideOffset={4}
+          initialFocus={false}
+          finalFocus={false}
+        >
+          <div className="flex min-w-52 flex-col gap-0.5 p-1">
+            <div className="px-2 py-1 text-xs font-medium text-muted-foreground">{label}</div>
+            <Button variant="ghost" size="sm" onClick={() => select()}>
+              <CornerDownRight className="text-muted-foreground" />
+              <span className="flex-1 text-left">
+                {choices.split ? gt`Same as current` : gt`Default`}
+              </span>
+            </Button>
+            <div className="my-0.5 h-px bg-border" />
+            <Button variant="ghost" size="sm" onClick={() => select("development")}>
+              <ShieldCheck className="text-diff-addition" />
+              <span className="flex-1 text-left">{gt`Development`}</span>
+              <code className="text-xs text-muted-foreground">{"ai-dev"}</code>
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => select("personal")}>
+              <UserRound className="text-oyins-mark" />
+              <span className="flex-1 text-left">{gt`Personal`}</span>
+              <code className="text-xs text-muted-foreground">{"oyins"}</code>
+            </Button>
+          </div>
+        </PopoverPopup>
+      ) : (
+        <PopoverPopup
+          tooltipStyle
+          side="bottom"
+          sideOffset={6}
+          align="center"
+          className="pointer-events-none select-none"
+        >
+          {label}
+        </PopoverPopup>
+      )}
     </Popover>
   );
 }
@@ -2189,12 +2249,13 @@ export default function ThreadTerminalDrawer({
       {!hasTerminalSidebar && (
         <FloatingTerminalToolbar>
           <TerminalActionButton
-            disabled={!canOperateTerminal}
+            disabled={!canOperateTerminal || hasReachedSplitLimit}
             className={`p-1 text-foreground/90 transition-colors ${
               hasReachedSplitLimit
                 ? "cursor-not-allowed opacity-64 hover:bg-transparent"
                 : "hover:bg-accent"
             }`}
+            profiles={terminalProfiles ? { launch: onSplitTerminal, split: true } : undefined}
             onContextMenu={profileMenu(onSplitTerminal, true)}
             onClick={onSplitTerminalAction}
             label={splitTerminalActionLabel}
@@ -2203,12 +2264,15 @@ export default function ThreadTerminalDrawer({
           </TerminalActionButton>
           <div className="h-4 w-px bg-border/80" />
           <TerminalActionButton
-            disabled={!canOperateTerminal}
+            disabled={!canOperateTerminal || hasReachedSplitLimit}
             className={`p-1 text-foreground/90 transition-colors ${
               hasReachedSplitLimit
                 ? "cursor-not-allowed opacity-64 hover:bg-transparent"
                 : "hover:bg-accent"
             }`}
+            profiles={
+              terminalProfiles ? { launch: onSplitTerminalVertical, split: true } : undefined
+            }
             onContextMenu={profileMenu(onSplitTerminalVertical, true)}
             onClick={onSplitTerminalVerticalAction}
             label={splitTerminalVerticalActionLabel}
@@ -2219,6 +2283,7 @@ export default function ThreadTerminalDrawer({
           <TerminalActionButton
             disabled={!canOperateTerminal}
             className="p-1 text-foreground/90 transition-colors hover:bg-accent"
+            profiles={terminalProfiles ? { launch: onNewTerminal, split: false } : undefined}
             onContextMenu={profileMenu(onNewTerminal, false)}
             onClick={onNewTerminalAction}
             label={newTerminalActionLabel}
@@ -2270,12 +2335,15 @@ export default function ThreadTerminalDrawer({
                 {/* Sits above the taller touch resize handle so its buttons keep their taps. */}
                 <div className="inline-flex h-full items-stretch any-pointer-coarse:relative any-pointer-coarse:z-30">
                   <TerminalActionButton
-                    disabled={!canOperateTerminal}
+                    disabled={!canOperateTerminal || hasReachedSplitLimit}
                     className={`inline-flex h-full items-center px-1 text-foreground/90 transition-colors ${
                       hasReachedSplitLimit
                         ? "cursor-not-allowed opacity-64 hover:bg-transparent"
                         : "hover:bg-accent/70"
                     }`}
+                    profiles={
+                      terminalProfiles ? { launch: onSplitTerminal, split: true } : undefined
+                    }
                     onContextMenu={profileMenu(onSplitTerminal, true)}
                     onClick={onSplitTerminalAction}
                     label={splitTerminalActionLabel}
@@ -2283,12 +2351,17 @@ export default function ThreadTerminalDrawer({
                     <SquareSplitHorizontal className="size-3.25" />
                   </TerminalActionButton>
                   <TerminalActionButton
-                    disabled={!canOperateTerminal}
+                    disabled={!canOperateTerminal || hasReachedSplitLimit}
                     className={`inline-flex h-full items-center border-l border-border/70 px-1 text-foreground/90 transition-colors ${
                       hasReachedSplitLimit
                         ? "cursor-not-allowed opacity-64 hover:bg-transparent"
                         : "hover:bg-accent/70"
                     }`}
+                    profiles={
+                      terminalProfiles
+                        ? { launch: onSplitTerminalVertical, split: true }
+                        : undefined
+                    }
                     onContextMenu={profileMenu(onSplitTerminalVertical, true)}
                     onClick={onSplitTerminalVerticalAction}
                     label={splitTerminalVerticalActionLabel}
@@ -2298,6 +2371,9 @@ export default function ThreadTerminalDrawer({
                   <TerminalActionButton
                     disabled={!canOperateTerminal}
                     className="inline-flex h-full items-center border-l border-border/70 px-1 text-foreground/90 transition-colors hover:bg-accent/70"
+                    profiles={
+                      terminalProfiles ? { launch: onNewTerminal, split: false } : undefined
+                    }
                     onContextMenu={profileMenu(onNewTerminal, false)}
                     onClick={onNewTerminalAction}
                     label={newTerminalActionLabel}

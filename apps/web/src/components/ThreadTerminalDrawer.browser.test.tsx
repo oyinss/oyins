@@ -20,7 +20,7 @@ import { useRightPanelStore } from "../rightPanelStore";
 import { useTerminalUiStateStore } from "../terminalUiStateStore";
 import { extractTerminalLinks } from "@t3tools/terminal-ghostty/links";
 import { expect, it, vi } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 import { act, fakeTimers, render } from "../../test/render";
 import ThreadTerminalDrawer from "./ThreadTerminalDrawer";
 
@@ -292,7 +292,7 @@ vi.mock("../state/use-atom-command", () => ({
 // The commands are replaced above; importing their runtime would connect a client.
 vi.mock("../state/server", async () => {
   const Atom = await import("effect/reactivity/Atom");
-  const config = Atom.make(null);
+  const config = Atom.make({ terminalProfiles: true });
   return { serverEnvironment: { configValueAtom: () => config } };
 });
 vi.mock("../state/terminal", () => ({
@@ -342,6 +342,7 @@ vi.mock("../hooks/useSettings", async () => {
 });
 
 function Drawer(props: {
+  launch?: (profile?: string) => void;
   threadRef: ScopedThreadRef;
   cwd?: string;
   visible?: boolean;
@@ -363,9 +364,9 @@ function Drawer(props: {
       activeTerminalId={activeTerminalId}
       terminalGroups={[{ id: "group-1", terminalIds }]}
       activeTerminalGroupId="group-1"
-      onSplitTerminal={() => {}}
-      onSplitTerminalVertical={() => {}}
-      onNewTerminal={() => {}}
+      onSplitTerminal={props.launch ?? (() => {})}
+      onSplitTerminalVertical={props.launch ?? (() => {})}
+      onNewTerminal={props.launch ?? (() => {})}
       onActiveTerminalChange={props.onActiveTerminalChange ?? (() => {})}
       onCloseTerminal={props.onCloseTerminal}
       onHeightChange={() => {}}
@@ -411,6 +412,24 @@ function setup(originalStatus: "starting" | "running" | "exited" = "exited") {
   return { original, other };
 }
 
+it("offers account choices on hover while keeping the primary terminal actions", async () => {
+  const { other: threadRef } = setup();
+  const launch = vi.fn();
+  await using _screen = await render(
+    <Drawer threadRef={threadRef} onCloseTerminal={() => {}} launch={launch} />,
+  );
+  for (const name of [/Split Terminal Horizontally/, /Split Terminal Vertically/, /New Terminal/]) {
+    const trigger = page.getByRole("button", { name });
+    await trigger.hover();
+    await page.getByRole("button", { name: /Personal/ }).click();
+    expect(launch).toHaveBeenCalledExactlyOnceWith("personal");
+    launch.mockClear();
+    await trigger.click();
+    expect(launch).toHaveBeenCalledTimes(1);
+    expect(launch.mock.calls[0]?.[0]).toBeUndefined();
+    launch.mockClear();
+  }
+});
 it("accepts focus reports when a terminal finishes loading while focused", async () => {
   const { other: threadRef } = setup();
   fixture.emitFocusInput = true;
