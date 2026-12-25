@@ -11,8 +11,8 @@ import {
   DEFAULT_EXECUTION_PROFILE,
   type ExecutionProfile,
   type ServerSettings as ServerSettingsValue,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/settings";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as ServerConfig from "./config.ts";

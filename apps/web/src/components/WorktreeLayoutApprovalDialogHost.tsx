@@ -1,5 +1,5 @@
 import { Check as DialogCheck, X as DialogX } from "lucide-react";
-import type { WorktreeLayoutCommandKind } from "@t3tools/contracts";
+import type { WorktreeLayoutCommandKind } from "@t3tools/contracts/workspaceFolders";
 import { msg, T, useMessages, Var } from "gt-react";
 import { useSyncExternalStore } from "react";
 

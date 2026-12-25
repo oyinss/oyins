@@ -3,7 +3,7 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
-import { DEFAULT_EXECUTION_PROFILE, type ExecutionProfile } from "@t3tools/contracts";
+import { DEFAULT_EXECUTION_PROFILE, type ExecutionProfile } from "@t3tools/contracts/settings";
 
 export const EXECUTION_PROFILES_CONFIG_PATH = "/etc/t3code/profiles.json";
 

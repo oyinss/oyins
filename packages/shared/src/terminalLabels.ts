@@ -1,4 +1,4 @@
-import type { ExecutionProfile } from "@t3tools/contracts";
+import type { ExecutionProfile } from "@t3tools/contracts/settings";
 
 export function terminalProfileOverride(id: string): ExecutionProfile | undefined {
   if (id.endsWith("-development")) return "development";

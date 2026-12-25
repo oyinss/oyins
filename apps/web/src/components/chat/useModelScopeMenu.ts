@@ -1,5 +1,6 @@
 import { RegistryContext } from "@effect/atom-react";
-import type { EnvironmentId, ProviderInstanceId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { checkThreadHandoff } from "@t3tools/client-runtime/state/thread-workflows";
 import { createModelSelection } from "@t3tools/shared/model";
 import { useGT } from "gt-react";
