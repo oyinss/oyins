@@ -500,27 +500,34 @@ export function renderGhosttySnapshot(options: {
       const runEnd = ghosttyTextRunEnd(row.cells, runStart, (cell) => sameTextStyle(cell, first));
       const text = runText(row.cells.slice(runStart, runEnd));
       if (!first.invisible && text.trim().length > 0) {
+        const next = row.cells[runEnd];
+        const extendArrow =
+          text === "➜" &&
+          next &&
+          (next.text === " " || next.text === "") &&
+          !isWideGlyph(row.cells, runStart);
+        const left = padding + runStart * metrics.width;
+        const width = (extendArrow ? 2 : runEnd - runStart) * metrics.width;
         context.save();
         context.beginPath();
-        context.rect(
-          padding + runStart * metrics.width,
-          top,
-          (runEnd - runStart) * metrics.width,
-          height,
-        );
+        context.rect(left, top, width, height);
         context.clip();
         context.font = fontForCell(first, fontSize, fontFamily);
         context.fillStyle = cssColor(first.foreground);
-        fillGhosttyRunText(
-          context,
-          row.cells,
-          runStart,
-          runEnd,
-          text,
-          padding + runStart * metrics.width,
-          top + metrics.baseline,
-          metrics.width,
-        );
+        if (extendArrow) {
+          context.fillText(text, left, top + metrics.baseline, width);
+        } else {
+          fillGhosttyRunText(
+            context,
+            row.cells,
+            runStart,
+            runEnd,
+            text,
+            left,
+            top + metrics.baseline,
+            metrics.width,
+          );
+        }
         context.restore();
       }
       let boxStyled = false;
