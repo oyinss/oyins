@@ -4363,6 +4363,9 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
   const openOrAttachForStream = Effect.fnUntraced(function* (requestedInput: TerminalAttachInput) {
     const terminalId = requestedInput.terminalId;
     const input = withSharedGrid(toSessionKey(requestedInput.threadId, terminalId), requestedInput);
+    // A persisted override id carries the account chosen at creation; an attach
+    // recreating the session after a restart must use it, never the thread default.
+    const attachProfile = terminalProfileOverride(terminalId);
     const existing = yield* getSession(input.threadId, terminalId);
 
     if (Option.isNone(existing)) {
@@ -4380,6 +4383,7 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
         ...input,
         terminalId,
         cwd: input.cwd,
+        ...(attachProfile ? { executionProfile: attachProfile } : {}),
       });
       return yield* Effect.uninterruptible(
         openLocked(resolvedInput, input.supportsSnapshotSequenceState),
@@ -4395,6 +4399,7 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
         ...input,
         terminalId,
         cwd: input.cwd,
+        ...(attachProfile ? { executionProfile: attachProfile } : {}),
       });
       return yield* Effect.uninterruptible(
         openLocked(resolvedInput, input.supportsSnapshotSequenceState),

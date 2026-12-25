@@ -78,7 +78,14 @@ it.layer(services, { excludeTestServices: true })("terminal startup deadlines", 
         "TerminalProfileError",
       );
       yield* manager.open({ ...input, terminalId: "term-2" });
-      expect(shells).toEqual(["/bin/sh", "/test/helper"]);
+      for (const terminalId of ["term-3-personal", "term-4-development"]) {
+        const restored = { ...input, terminalId };
+        const detach = yield* manager.attachStream(restored, () => Effect.void);
+        detach();
+        const reattach = yield* manager.attachStream(restored, () => Effect.void);
+        reattach();
+      }
+      expect(shells).toEqual(["/bin/sh", "/test/helper", "/bin/sh", "/test/helper"]);
     }),
   );
   it.effect.each([
