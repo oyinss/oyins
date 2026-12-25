@@ -1,3 +1,4 @@
+import { Trash2 as DialogTrash2, X as DialogX } from "lucide-react";
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
 import { DeviceHostUpdates } from "../device/DeviceHostUpdates";
 import { DeviceToolVersions } from "../device/DeviceToolVersions";
@@ -1599,6 +1600,7 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
               disabled={profileRemovalInFlight}
               render={<Button variant="outline" disabled={profileRemovalInFlight} />}
             >
+              <DialogX aria-hidden className="size-3.5" />
               <T>Cancel</T>
             </AlertDialogClose>
             <Button
@@ -1610,6 +1612,7 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
                 }
               }}
             >
+              <DialogTrash2 aria-hidden className="size-3.5" />
               {profileRemovalInFlight ? gt`Removing…` : gt`Remove profile`}
             </Button>
           </AlertDialogFooter>
@@ -1636,6 +1639,7 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogClose render={<Button variant="outline" />}>
+              <DialogX aria-hidden className="size-3.5" />
               <T>Cancel</T>
             </AlertDialogClose>
             <Button
@@ -1646,6 +1650,7 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
                 setProfilePendingClear(null);
               }}
             >
+              <DialogTrash2 aria-hidden className="size-3.5" />
               <T>Clear data</T>
             </Button>
           </AlertDialogFooter>

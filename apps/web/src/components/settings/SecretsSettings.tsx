@@ -1,3 +1,4 @@
+import { Trash2 as DialogTrash2, X as DialogX } from "lucide-react";
 import type { EnvironmentId, SecretProviderConfig, SecretProviderId } from "@t3tools/contracts";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
@@ -240,6 +241,7 @@ function RemoveSecretProviderButton({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogClose render={<Button variant="outline" />}>
+              <DialogX aria-hidden className="size-3.5" />
               <T>Cancel</T>
             </AlertDialogClose>
             <Button
@@ -249,6 +251,7 @@ function RemoveSecretProviderButton({
                 onConfirm();
               }}
             >
+              <DialogTrash2 aria-hidden className="size-3.5" />
               <T>Remove provider</T>
             </Button>
           </AlertDialogFooter>

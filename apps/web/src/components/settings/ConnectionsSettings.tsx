@@ -1,3 +1,10 @@
+import {
+  Network as DialogNetwork,
+  Power as DialogPower,
+  RotateCw as DialogRotateCw,
+  Terminal as DialogTerminal,
+  X as DialogX,
+} from "lucide-react";
 import { errorDisplayMessage, thrownErrorMessage } from "@t3tools/client-runtime/errors";
 
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
@@ -1583,6 +1590,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                   disabled={isUpdatingDesktopServerExposure}
                   render={<Button variant="outline" disabled={isUpdatingDesktopServerExposure} />}
                 >
+                  <DialogX aria-hidden className="size-3.5" />
                   <span className="[text-box:trim-both_cap_alphabetic]">
                     <T>Cancel</T>
                   </span>
@@ -1596,6 +1604,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                     isUpdatingDesktopServerExposure
                   }
                 >
+                  <DialogNetwork aria-hidden className="size-3.5 has-[~_[role=status]]:hidden" />
                   {isUpdatingDesktopServerExposure && <Spinner size="sm" />}
                   <span className="[text-box:trim-both_cap_alphabetic]">
                     {isUpdatingDesktopServerExposure
@@ -1649,6 +1658,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                   disabled={isUpdatingWslBackend}
                   render={<Button variant="outline" disabled={isUpdatingWslBackend} />}
                 >
+                  <DialogX aria-hidden className="size-3.5" />
                   <T>Cancel</T>
                 </AlertDialogClose>
                 {pendingWslChange?.kind === "enable" ? (
@@ -1658,6 +1668,10 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                       onClick={() => handleConfirmEnableWsl("wsl-only")}
                       disabled={isUpdatingWslBackend || !canManageLocalBackend}
                     >
+                      <DialogTerminal
+                        aria-hidden
+                        className="size-3.5 has-[~_[role=status]]:hidden"
+                      />
                       {isUpdatingWslBackend ? (
                         <>
                           <Spinner size="sm" />
@@ -1672,6 +1686,10 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                       onClick={() => handleConfirmEnableWsl("both")}
                       disabled={isUpdatingWslBackend || !canManageLocalBackend}
                     >
+                      <DialogTerminal
+                        aria-hidden
+                        className="size-3.5 has-[~_[role=status]]:hidden"
+                      />
                       {isUpdatingWslBackend ? (
                         <>
                           <Spinner size="sm" />
@@ -1693,6 +1711,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                     onClick={handleConfirmWslChange}
                     disabled={isUpdatingWslBackend || !canManageLocalBackend}
                   >
+                    <DialogRotateCw aria-hidden className="size-3.5 has-[~_[role=status]]:hidden" />
                     {isUpdatingWslBackend ? (
                       <>
                         <Spinner size="sm" />
@@ -1737,6 +1756,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                   disabled={isUpdatingTailscaleServe}
                   render={<Button variant="outline" disabled={isUpdatingTailscaleServe} />}
                 >
+                  <DialogX aria-hidden className="size-3.5" />
                   <T>Cancel</T>
                 </AlertDialogClose>
                 <Button
@@ -1744,6 +1764,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                   onClick={() => void handleConfirmTailscaleServeDisable()}
                   disabled={isUpdatingTailscaleServe || !canManageLocalBackend}
                 >
+                  <DialogPower aria-hidden className="size-3.5 has-[~_[role=status]]:hidden" />
                   {isUpdatingTailscaleServe ? (
                     <>
                       <Spinner size="sm" />

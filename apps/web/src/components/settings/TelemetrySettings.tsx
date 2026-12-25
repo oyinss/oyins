@@ -1,3 +1,4 @@
+import { Check as DialogCheck, X as DialogX } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
 import {
   fullTelemetryTargets,
@@ -194,9 +195,11 @@ function TelemetryChangeDialog({
         </div>
         <AlertDialogFooter>
           <AlertDialogClose disabled={saving} render={<Button variant="outline" />}>
+            <DialogX aria-hidden className="size-3.5" />
             <T>Cancel</T>
           </AlertDialogClose>
           <Button disabled={saving} onClick={confirm}>
+            <DialogCheck aria-hidden className="size-3.5" />
             {tier === "off" ? gt`Turn off` : gt`Use ${{ level: m(TIER_LABELS[tier]) }}`}
           </Button>
         </AlertDialogFooter>

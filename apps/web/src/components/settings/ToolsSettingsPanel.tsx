@@ -1,3 +1,4 @@
+import { Trash2 as DialogTrash2, X as DialogX } from "lucide-react";
 import {
   AuthSettingsWriteScope,
   codexMcpToolApprovalKey,
@@ -695,6 +696,7 @@ function RemoveMcpServer({
               disabled={removing === "busy"}
               render={<Button variant="outline" disabled={removing === "busy"} />}
             >
+              <DialogX aria-hidden className="size-3.5" />
               <T>Cancel</T>
             </AlertDialogClose>
             <Button
@@ -702,6 +704,7 @@ function RemoveMcpServer({
               disabled={removing === "busy"}
               onClick={() => void remove()}
             >
+              <DialogTrash2 aria-hidden className="size-3.5 has-[~_[role=status]]:hidden" />
               {removing === "busy" && <Spinner size="sm" />}
               <T>Remove</T>
             </Button>

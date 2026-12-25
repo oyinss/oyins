@@ -1,3 +1,4 @@
+import { Trash2 as DialogTrash2, X as DialogX } from "lucide-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import {
   AuthOrchestrationOperateScope,
@@ -243,6 +244,7 @@ export function ProjectScriptEditorDialog({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogClose render={<Button variant="outline" />}>
+              <DialogX aria-hidden className="size-3.5" />
               <T>Cancel</T>
             </AlertDialogClose>
             <Button
@@ -259,6 +261,7 @@ export function ProjectScriptEditorDialog({
                 onDelete(request.scriptId);
               }}
             >
+              <DialogTrash2 aria-hidden className="size-3.5" />
               <T>Delete action</T>
             </Button>
           </AlertDialogFooter>

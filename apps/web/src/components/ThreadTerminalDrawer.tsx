@@ -1,3 +1,4 @@
+import { showContextMenuFallback } from "~/contextMenuFallback";
 import type { ExecutionProfile } from "@t3tools/contracts";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { contextMenuSourceOf } from "../contextMenuSource";
@@ -454,9 +455,9 @@ function terminalSelectionMenuItems(
     ...(options?.canAddToChat === false
       ? []
       : ([
-          { id: "add-to-chat", label: m(msg("Add to chat")) },
+          { id: "add-to-chat", icon: "message-square-plus", label: m(msg("Add to chat")) },
         ] satisfies ContextMenuItem<"add-to-chat">[])),
-    { id: "copy", label: m(msg("Copy")) },
+    { id: "copy", icon: "copy", label: m(msg("Copy")) },
   ];
 }
 
@@ -474,9 +475,23 @@ function terminalContextMenuItems(
       ...item,
       disabled: !hasSelection,
     })),
-    { id: "paste", label: m(msg("Paste")), ...(options.readOnly ? { disabled: true } : {}) },
-    { id: "select-all", label: m(msg({ context: "select all terminal text" })`Select all`) },
-    { id: "scroll-to-bottom", label: m(msg("Jump to latest")) },
+    {
+      id: "paste",
+      icon: "clipboard",
+      label: m(msg("Paste")),
+      ...(options.readOnly ? { disabled: true } : {}),
+    },
+    {
+      id: "select-all",
+      icon: "select-all",
+      label: m(msg({ context: "select all terminal text" })`Select all`),
+    },
+    {
+      id: "scroll-to-bottom",
+      icon: "arrow-down-to-line",
+      separatorBefore: true,
+      label: m(msg("Jump to latest")),
+    },
   ];
 }
 
@@ -991,7 +1006,7 @@ function TerminalSessionViewport({
       };
 
       const showTerminalContextMenu = async (event: MouseEvent) => {
-        if (!localApi || !terminalRef.current) return;
+        if (!terminalRef.current) return;
         // Prevent default before awaits; native menus offer a permanently disabled Paste over the canvas.
         event.preventDefault();
         clearSelectionAction();
@@ -999,7 +1014,7 @@ function TerminalSessionViewport({
         const requestId = selectionActionRequestIdRef.current;
         let clicked: TerminalContextMenuAction | null;
         try {
-          clicked = await localApi.contextMenu.show(
+          clicked = await showContextMenuFallback(
             terminalContextMenuItems(readMessages(), {
               hasSelection: selectionAction !== null,
               canAddToChat: canAddSelectionToChat(),
@@ -1007,6 +1022,8 @@ function TerminalSessionViewport({
             }),
             { x: event.clientX, y: event.clientY },
             contextMenuSourceOf(event),
+            readMessages(),
+            184,
           );
         } catch (error) {
           reportIfCurrent(

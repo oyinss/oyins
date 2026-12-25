@@ -1,3 +1,4 @@
+import { Check as DialogCheck, X as DialogX } from "lucide-react";
 import { msg, T, useMessages } from "gt-react";
 import { useSyncExternalStore } from "react";
 
@@ -89,14 +90,17 @@ export function ConfirmDialogHost() {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogClose render={<Button variant="outline" />}>
+            <DialogX aria-hidden className="size-3.5" />
             <T>Cancel</T>
           </AlertDialogClose>
           {focusConfirm && confirmVariant === "default" ? (
             <AlertDialogAction onClick={onConfirm}>
+              <DialogCheck aria-hidden className="size-3.5" />
               <T>Confirm</T>
             </AlertDialogAction>
           ) : (
             <Button variant={confirmVariant} onClick={onConfirm}>
+              <DialogCheck aria-hidden className="size-3.5" />
               <T>Confirm</T>
             </Button>
           )}

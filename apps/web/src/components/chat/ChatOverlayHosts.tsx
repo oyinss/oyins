@@ -1,3 +1,9 @@
+import {
+  FileClock as DialogFileClock,
+  GitBranch as DialogGitBranch,
+  Undo2 as DialogUndo2,
+  X as DialogX,
+} from "lucide-react";
 import type {
   EnvironmentId,
   MessageId,
@@ -187,6 +193,7 @@ export function BranchRestoreConfirmHost(props: {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogClose render={<Button variant="outline" />}>
+            <DialogX aria-hidden className="size-3.5" />
             <T>Cancel</T>
           </AlertDialogClose>
           <Button
@@ -197,6 +204,7 @@ export function BranchRestoreConfirmHost(props: {
               props.onConfirm();
             }}
           >
+            <DialogGitBranch aria-hidden className="size-3.5" />
             <T>Switch branch</T>
           </Button>
         </AlertDialogFooter>
@@ -261,7 +269,7 @@ export function RevertConfirmHost(props: {
         if (!open) closeThreadOverlay(revertConfirmAtom);
       }}
     >
-      <AlertDialogPopup>
+      <AlertDialogPopup className="max-w-xl">
         <AlertDialogHeader>
           <AlertDialogTitle>
             <T>Edit from here?</T>
@@ -283,6 +291,7 @@ export function RevertConfirmHost(props: {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogClose render={<Button variant="outline" />}>
+            <DialogX aria-hidden className="size-3.5" />
             <T>Cancel</T>
           </AlertDialogClose>
           <Button
@@ -290,6 +299,7 @@ export function RevertConfirmHost(props: {
             disabled={fileRestore === null}
             onClick={() => confirm(true)}
           >
+            <DialogFileClock aria-hidden className="size-3.5" />
             {fileRestore === "repositories" ? (
               <T>Revert repositories too</T>
             ) : (
@@ -297,6 +307,7 @@ export function RevertConfirmHost(props: {
             )}
           </Button>
           <Button onClick={() => confirm(false)}>
+            <DialogUndo2 aria-hidden className="size-3.5" />
             <T>Revert and keep changes</T>
           </Button>
         </AlertDialogFooter>

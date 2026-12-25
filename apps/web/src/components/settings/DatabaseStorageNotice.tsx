@@ -1,3 +1,4 @@
+import { RotateCw as DialogRotateCw, X as DialogX } from "lucide-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 
 import { useAtomValue } from "@effect/atom-react";
@@ -211,9 +212,11 @@ function ReclaimRow({
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogClose render={<Button variant="outline" />}>
+                  <DialogX aria-hidden className="size-3.5" />
                   <T>Cancel</T>
                 </AlertDialogClose>
                 <Button onClick={() => void start()}>
+                  <DialogRotateCw aria-hidden className="size-3.5" />
                   <T>Restart and reclaim</T>
                 </Button>
               </AlertDialogFooter>

@@ -1,3 +1,4 @@
+import { Trash2 as DialogTrash2, X as DialogX } from "lucide-react";
 import {
   CheckIcon,
   CopyIcon,
@@ -1033,6 +1034,7 @@ export function ThemeLibrary({
           ) : null}
           <AlertDialogFooter>
             <AlertDialogClose render={<Button variant="outline" />}>
+              <DialogX aria-hidden className="size-3.5" />
               <T>Cancel</T>
             </AlertDialogClose>
             <Button
@@ -1040,6 +1042,7 @@ export function ThemeLibrary({
               variant="destructive"
               onClick={handleConfirmRemoveTheme}
             >
+              <DialogTrash2 aria-hidden className="size-3.5" />
               {canRemoveCollection
                 ? themeIdsToRemove.length > 0
                   ? gt`Remove selected (${{ count: themeIdsToRemove.length }})`

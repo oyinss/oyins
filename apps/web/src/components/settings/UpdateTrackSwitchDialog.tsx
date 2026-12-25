@@ -1,3 +1,4 @@
+import { X as DialogX } from "lucide-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 
 import { useAtomValue } from "@effect/atom-react";
@@ -74,6 +75,7 @@ export function UpdateTrackSwitchDialog({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogClose render={<Button variant="outline" />}>
+            <DialogX aria-hidden className="size-3.5" />
             <T>Cancel</T>
           </AlertDialogClose>
         </AlertDialogFooter>

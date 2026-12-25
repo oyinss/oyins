@@ -1,3 +1,4 @@
+import { Check as DialogCheck, X as DialogX } from "lucide-react";
 import type { WorktreeLayoutCommandKind } from "@t3tools/contracts";
 import { msg, T, useMessages, Var } from "gt-react";
 import { useSyncExternalStore } from "react";
@@ -74,6 +75,7 @@ export function WorktreeLayoutApprovalDialogHost() {
           {/* New buttons for each request: a press begun on one request cannot answer the next. */}
           <AlertDialogFooter key={request?.id}>
             <AlertDialogClose render={<Button variant="outline" />}>
+              <DialogX aria-hidden className="size-3.5" />
               <T>Cancel</T>
             </AlertDialogClose>
             <Button
@@ -82,6 +84,7 @@ export function WorktreeLayoutApprovalDialogHost() {
                 if (request !== null) respondToWorktreeLayoutApproval(request.id, true);
               }}
             >
+              <DialogCheck aria-hidden className="size-3.5" />
               <T>Approve and continue</T>
             </Button>
           </AlertDialogFooter>

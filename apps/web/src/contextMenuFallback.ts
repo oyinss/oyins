@@ -36,6 +36,23 @@ const ICON_PATHS: Record<string, ReadonlyArray<{ tag: string; attrs: Record<stri
     },
     { tag: "path", attrs: { d: "m15 5 4 4" } },
   ],
+  clipboard: [
+    { tag: "rect", attrs: { x: "8", y: "2", width: "8", height: "4", rx: "1" } },
+    {
+      tag: "path",
+      attrs: {
+        d: "M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M9 11h6M9 15h4",
+      },
+    },
+  ],
+  "select-all": [
+    {
+      tag: "rect",
+      attrs: { x: "3", y: "3", width: "18", height: "18", rx: "2", "stroke-dasharray": "3 3" },
+    },
+    { tag: "path", attrs: { d: "M8 9h8M8 12h8M8 15h5" } },
+  ],
+  "arrow-down-to-line": [{ tag: "path", attrs: { d: "M12 3v13m-6-6 6 6 6-6M4 21h16" } }],
   copy: [
     { tag: "rect", attrs: { width: "14", height: "14", x: "8", y: "8", rx: "2", ry: "2" } },
     { tag: "path", attrs: { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" } },

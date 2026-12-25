@@ -1,3 +1,4 @@
+import { Unplug as DialogUnplug, X as DialogX } from "lucide-react";
 import { T } from "gt-react";
 import { useState } from "react";
 
@@ -105,9 +106,11 @@ function RevokeConnectDeviceDialogPopup({
       </AlertDialogHeader>
       <AlertDialogFooter>
         <AlertDialogClose disabled={busy} render={<Button variant="outline" disabled={busy} />}>
+          <DialogX aria-hidden className="size-3.5" />
           <T>Cancel</T>
         </AlertDialogClose>
         <Button variant="destructive" disabled={busy} onClick={() => void confirm()}>
+          <DialogUnplug aria-hidden className="size-3.5 has-[~_[role=status]]:hidden" />
           {busy && <Spinner size="sm" />}
           <T>Revoke</T>
         </Button>

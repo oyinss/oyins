@@ -1,3 +1,4 @@
+import { X as DialogX } from "lucide-react";
 import { resolvePullRequestDetailChecks } from "@t3tools/client-runtime/pull-request-checks";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { changeRequestTermKind } from "../pullRequest/changeRequestTerm";
@@ -667,6 +668,7 @@ export function ThreadDetailsPrRow({
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogClose render={<Button variant="outline" size="sm" />}>
+                <DialogX aria-hidden className="size-3.5" />
                 <T>Cancel</T>
               </AlertDialogClose>
               <Button
@@ -677,6 +679,7 @@ export function ThreadDetailsPrRow({
                   void perform("merge", selectedMergeMethod);
                 }}
               >
+                <PullRequestGlyph.merged aria-hidden className="size-3.5" />
                 <T context="verb, merges a pull request">Merge</T>
               </Button>
             </AlertDialogFooter>

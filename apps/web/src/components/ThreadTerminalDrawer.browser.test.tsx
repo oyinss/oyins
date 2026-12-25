@@ -92,6 +92,7 @@ const fixture = vi.hoisted(() => ({
 const createFakeSurface = (options: GhosttyTerminalSurfaceOptions): object =>
   new Proxy(
     {
+      getSelection: () => "",
       input: document.createElement("textarea"),
       focus: () => {
         if (fixture.emitFocusInput) options.onData("\u001b[I");
@@ -430,6 +431,22 @@ it("offers account choices on hover while keeping the primary terminal actions",
     launch.mockClear();
   }
 });
+it("renders a themed icon for each terminal context action", async () => {
+  const { other: threadRef } = setup();
+  await using _screen = await render(<Drawer threadRef={threadRef} onCloseTerminal={() => {}} />);
+  await act(async () => {
+    fixture.pendingSurfaces.shift()?.();
+  });
+  const event = new MouseEvent("contextmenu", { clientX: 80, clientY: 80, cancelable: true });
+  fixture.surfaceOptions.at(-1)!.onContextMenu!(event);
+  expect(event.defaultPrevented).toBe(true);
+  for (const name of ["Copy", "Paste", "Select all", "Jump to latest"]) {
+    const item = page.getByRole("menuitem", { name, exact: true }).element();
+    expect(item.querySelector("svg")).toBeTruthy();
+  }
+  await userEvent.keyboard("{Escape}");
+});
+
 it("accepts focus reports when a terminal finishes loading while focused", async () => {
   const { other: threadRef } = setup();
   fixture.emitFocusInput = true;

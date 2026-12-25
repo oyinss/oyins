@@ -1,3 +1,4 @@
+import { Unplug as DialogUnplug, X as DialogX } from "lucide-react";
 import { Discovery } from "@t3tools/client-runtime/relay";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { T, useGT, Var } from "gt-react";
@@ -90,9 +91,11 @@ export function RemoveT3ConnectEnvironmentDialog({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogClose render={<Button variant="outline" />}>
+              <DialogX aria-hidden className="size-3.5" />
               <T>Cancel</T>
             </AlertDialogClose>
             <Button variant="destructive" onClick={onConfirm}>
+              <DialogUnplug aria-hidden className="size-3.5" />
               <T>Remove from this device</T>
             </Button>
           </AlertDialogFooter>

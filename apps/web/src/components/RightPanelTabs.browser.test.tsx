@@ -173,7 +173,7 @@ describe("add surface launcher", () => {
     );
     expect(await pressModT()).toBe(true);
     await page.getByRole("menuitem", { name: /Terminal/ }).hover();
-    await page.getByText("Personal (oyins)").click();
+    await page.getByRole("menuitem", { name: /Personal/ }).click();
     expect(onAddTerminal).toHaveBeenCalledExactlyOnceWith("personal");
   });
   it("keeps menu focus and surface shortcuts working when Mod+T is pressed again while the Add menu is open", async () => {

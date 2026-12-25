@@ -1,3 +1,4 @@
+import { Trash2 as DialogTrash2, X as DialogX } from "lucide-react";
 import {
   type EnvironmentId,
   isSecretReference,
@@ -243,6 +244,7 @@ export function TextGeneratorsSettings({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogClose render={<Button variant="outline" />}>
+              <DialogX aria-hidden className="size-3.5" />
               <T>Cancel</T>
             </AlertDialogClose>
             <Button
@@ -252,6 +254,7 @@ export function TextGeneratorsSettings({
                 setRemoving(null);
               }}
             >
+              <DialogTrash2 aria-hidden className="size-3.5" />
               <T>Remove</T>
             </Button>
           </AlertDialogFooter>

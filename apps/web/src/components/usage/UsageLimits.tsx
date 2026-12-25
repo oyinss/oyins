@@ -1,3 +1,4 @@
+import { CreditCard as DialogCreditCard, X as DialogX } from "lucide-react";
 import {
   AuthProvidersManageScope,
   type EnvironmentId,
@@ -337,9 +338,11 @@ export function ResetCreditDialog({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogClose render={<Button variant="outline" />}>
+            <DialogX aria-hidden className="size-3.5" />
             <T>Cancel</T>
           </AlertDialogClose>
           <Button disabled={disabled} onClick={onConfirm}>
+            <DialogCreditCard aria-hidden className="size-3.5" />
             <T>Use credit</T>
           </Button>
         </AlertDialogFooter>

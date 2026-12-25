@@ -1,3 +1,8 @@
+import {
+  Clock as DialogClock,
+  MonitorCheck as DialogMonitorCheck,
+  X as DialogX,
+} from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import {
@@ -178,13 +183,16 @@ function HostRequestWatcher({ accountId }: { readonly accountId: string }) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <Button variant="ghost" disabled={busy} onClick={mute}>
+              <DialogClock aria-hidden className="size-3.5" />
               <T>Not now</T>
             </Button>
             <Button variant="outline" disabled={busy} onClick={() => void run(request, "reject")}>
+              <DialogX aria-hidden className="size-3.5" />
               <T>Reject</T>
             </Button>
             {code ? (
               <Button disabled={busy} onClick={() => void run(request, "approve")}>
+                <DialogMonitorCheck aria-hidden className="size-3.5" />
                 <T>Add machine</T>
               </Button>
             ) : null}

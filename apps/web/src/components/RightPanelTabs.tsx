@@ -1,3 +1,4 @@
+import { CornerDownRight, ShieldCheck, UserRound } from "lucide-react";
 import type { ExecutionProfile } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { mSource, msg, T, useGT, useMessages } from "gt-react";
@@ -98,6 +99,7 @@ import {
   MenuItem,
   MenuPopup,
   MenuShortcut,
+  MenuSeparator,
   MenuSub,
   MenuSubPopup,
   MenuSubTrigger,
@@ -368,6 +370,29 @@ function SurfaceMenuItem(props: {
   return <DisabledReasonTooltip reason={props.disabledReason} trigger={item} />;
 }
 
+function TerminalProfileItems({ launch }: { launch: (profile?: ExecutionProfile) => void }) {
+  const gt = useGT();
+  return (
+    <>
+      <MenuItem onClick={() => launch()}>
+        <CornerDownRight aria-hidden className="text-muted-foreground" />
+        {gt`Default`}
+      </MenuItem>
+      <MenuSeparator />
+      <MenuItem onClick={() => launch("development")}>
+        <ShieldCheck aria-hidden className="text-diff-addition" />
+        {gt`Development`}
+        <MenuShortcut>{"ai-dev"}</MenuShortcut>
+      </MenuItem>
+      <MenuItem onClick={() => launch("personal")}>
+        <UserRound aria-hidden className="text-oyins-mark" />
+        {gt`Personal`}
+        <MenuShortcut>{"oyins"}</MenuShortcut>
+      </MenuItem>
+    </>
+  );
+}
+
 function RightPanelEmptyState(props: {
   open: boolean;
   onAddBrowser: () => void;
@@ -621,12 +646,7 @@ function RightPanelEmptyState(props: {
                       <ChevronDown className="size-3.5" />
                     </MenuTrigger>
                     <MenuPopup align="end">
-                      <MenuItem onClick={() => props.onAddTerminal("development")}>
-                        {gt`Development` + " (ai-dev)"}
-                      </MenuItem>
-                      <MenuItem onClick={() => props.onAddTerminal("personal")}>
-                        {gt`Personal` + " (oyins)"}
-                      </MenuItem>
+                      <TerminalProfileItems launch={props.onAddTerminal} />
                     </MenuPopup>
                   </Menu>
                 ) : null}
@@ -1916,17 +1936,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
                               <MenuShortcut>{action.shortcut}</MenuShortcut>
                             </MenuSubTrigger>
                             <MenuSubPopup>
-                              <MenuItem
-                                onClick={() => props.onAddTerminal()}
-                              >{gt`Default`}</MenuItem>
-                              <MenuItem onClick={() => props.onAddTerminal("development")}>
-                                <span className="size-2 rounded-full bg-diff-addition" />
-                                {gt`Development` + " (ai-dev)"}
-                              </MenuItem>
-                              <MenuItem onClick={() => props.onAddTerminal("personal")}>
-                                <span className="size-2 rounded-full bg-oyins-mark" />
-                                {gt`Personal` + " (oyins)"}
-                              </MenuItem>
+                              <TerminalProfileItems launch={props.onAddTerminal} />
                             </MenuSubPopup>
                           </MenuSub>
                         );

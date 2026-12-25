@@ -1,3 +1,4 @@
+import { Trash2 as DialogTrash2, X as DialogX } from "lucide-react";
 import type { EnvironmentId, UnifiedSettings } from "@t3tools/contracts";
 import { T, useGT, Var } from "gt-react";
 import { PlusIcon } from "lucide-react";
@@ -131,6 +132,7 @@ function RemoveUsageProviderButton({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogClose render={<Button variant="outline" />}>
+              <DialogX aria-hidden className="size-3.5" />
               <T>Cancel</T>
             </AlertDialogClose>
             <Button
@@ -140,6 +142,7 @@ function RemoveUsageProviderButton({
                 onConfirm();
               }}
             >
+              <DialogTrash2 aria-hidden className="size-3.5" />
               <T>Remove</T>
             </Button>
           </AlertDialogFooter>

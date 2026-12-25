@@ -1,3 +1,4 @@
+import { RefreshCw as DialogRefreshCw, X as DialogX } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
 import { EnvironmentId } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
@@ -320,12 +321,14 @@ function UpdateEverythingDialogContent({
           </p>
         ) : null}
         <AlertDialogClose ref={cancelRef} render={<Button variant="outline" disabled={busy} />}>
+          <DialogX aria-hidden className="size-3.5" />
           <T>Cancel</T>
         </AlertDialogClose>
         <Button
           disabled={disabledReason !== null || busy || hasNothingToUpdate}
           onClick={onConfirm}
         >
+          <DialogRefreshCw aria-hidden className="size-3.5" />
           {confirmLabel ?? gt({ context: "verb, confirms the update" })`Update`}
         </Button>
       </AlertDialogFooter>

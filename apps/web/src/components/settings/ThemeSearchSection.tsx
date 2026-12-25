@@ -1,3 +1,4 @@
+import { RefreshCw as DialogRefreshCw, X as DialogX } from "lucide-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
@@ -539,6 +540,7 @@ export function ThemeSearchSection({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogClose render={<Button variant="outline" />}>
+              <DialogX aria-hidden className="size-3.5" />
               <T>Cancel</T>
             </AlertDialogClose>
             <Button
@@ -548,6 +550,7 @@ export function ThemeSearchSection({
                 if (extension) void handleInstall(extension, true);
               }}
             >
+              <DialogRefreshCw aria-hidden className="size-3.5" />
               <T>Update theme</T>
             </Button>
           </AlertDialogFooter>

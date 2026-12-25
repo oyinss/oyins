@@ -1,3 +1,4 @@
+import { RotateCw as DialogRotateCw, X as DialogX } from "lucide-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 
 import { useMessages, T, useGT } from "gt-react";
@@ -86,6 +87,7 @@ export function LocalEnvironmentSetting() {
           {error ? <p className="px-6 pb-4 text-sm text-destructive">{error}</p> : null}
           <AlertDialogFooter>
             <AlertDialogClose disabled={isUpdating} render={<Button variant="outline" />}>
+              <DialogX aria-hidden className="size-3.5" />
               <T>Cancel</T>
             </AlertDialogClose>
             <Button
@@ -93,6 +95,7 @@ export function LocalEnvironmentSetting() {
               disabled={isUpdating}
               onClick={() => void applyChange()}
             >
+              <DialogRotateCw aria-hidden className="size-3.5 has-[~_[role=status]]:hidden" />
               {isUpdating ? (
                 <>
                   <Spinner size="sm" />
