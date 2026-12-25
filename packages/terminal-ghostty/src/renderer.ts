@@ -251,9 +251,10 @@ function ghosttyTextRunEnd(
   sameStyle: (cell: GhosttyCell) => boolean,
 ): number {
   let end = start + 1;
+  if (cells[start]?.text === "➜") return end;
   while (end < cells.length) {
     const next = cells[end];
-    if (!next) break;
+    if (!next || next.text === "➜") break;
     if (next.wide === GHOSTTY_CELL_WIDE.spacerTail) {
       end += 1;
       continue;
@@ -330,7 +331,8 @@ function fillCellDecorations(
 function fontForCell(cell: GhosttyCell, fontSize: number, fontFamily: string): string {
   const style = cell.italic ? "italic" : "normal";
   const weight = cell.bold ? "700" : "400";
-  return `${style} ${weight} ${fontSize}px ${fontFamily}`;
+  const family = cell.text === "➜" ? `"Noto Sans Symbols 2", ${fontFamily}` : fontFamily;
+  return `${style} ${weight} ${fontSize}px ${family}`;
 }
 
 export function measureGhosttyCell(
