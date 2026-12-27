@@ -21,7 +21,6 @@ import { useNavigate } from "@tanstack/react-router";
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
 import {
   DndContext,
-  PointerSensor,
   closestCenter,
   useSensor,
   useSensors,
@@ -30,6 +29,7 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import {
+  Fragment,
   memo,
   useState,
   useEffect,
@@ -41,6 +41,7 @@ import {
 } from "react";
 import { ChevronRightIcon, MessageCircleIcon, CopyIcon, GlobeIcon } from "lucide-react";
 import { ModelListRow } from "./ModelListRow";
+import { SidebarPointerSensor } from "../Sidebar.pointer";
 import { ModelPickerSidebar, type ModelPickerFilterId } from "./ModelPickerSidebar";
 import { useProviderWorkspaceSnapshotRefresh } from "./useProviderWorkspaceSnapshotRefresh";
 import { getProviderStatusMessage, hasProviderSetup } from "./ProviderStatusBanner";
@@ -299,6 +300,15 @@ const FAVORITE_MODEL_AUTO_SCROLL: AutoScrollOptions = {
   acceleration: 3,
 };
 
+// Same sensor and drag distance as the sidebar thread list. Module-level so
+// its identity stays stable (fresh options rebuild the DndContext and rows).
+const FAVORITE_MODEL_POINTER_SENSOR_OPTIONS = {
+  distance: 6,
+  onAttach: () => {},
+  onFinish: () => {},
+  commitReleasePosition: true,
+};
+
 function ModelPickerList({
   listRef,
   itemKeys,
@@ -323,14 +333,45 @@ function ModelPickerList({
   };
   const scrollRef = useLegendListRef(listRef, updateScrollFades);
   const dndSensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(SidebarPointerSensor, FAVORITE_MODEL_POINTER_SENSOR_OPTIONS),
   );
   const handleDragEnd = (event: DragEndEvent) => {
     if (!onMoveFavorite || !event.over || event.active.id === event.over.id) return;
     onMoveFavorite(String(event.active.id), String(event.over.id));
   };
 
-  const list = (
+  // Reordering uses a plain list, like the sidebar's thread list: virtualizing
+  // and recycling rows (LegendList) reuses the dragged node for other items
+  // mid-drag and mid-auto-scroll, which cancels the drag.
+  const plainList = (
+    <div
+      className={cn(
+        "scrollbar-gutter-stable h-full overflow-x-hidden overflow-y-auto overscroll-y-contain py-1.5 [&::-webkit-scrollbar-track]:my-2",
+        getVirtualizedScrollFadeClassName({
+          top: showTopScrollFade,
+          bottom: showBottomScrollFade,
+        }),
+      )}
+      onScroll={(event) => {
+        const target = event.currentTarget;
+        setShowTopScrollFade(target.scrollTop > 0);
+        setShowBottomScrollFade(target.scrollTop + target.clientHeight < target.scrollHeight - 1);
+      }}
+    >
+      <div className="pl-2 pr-px">
+        {itemKeys.map((item, index) => (
+          <Fragment key={item}>
+            {index > 0 ? <ModelListSeparator /> : null}
+            {renderItem({ item, index })}
+          </Fragment>
+        ))}
+      </div>
+    </div>
+  );
+
+  const list = onMoveFavorite ? (
+    plainList
+  ) : (
     <LegendList<string>
       ref={scrollRef}
       data={itemKeys}
