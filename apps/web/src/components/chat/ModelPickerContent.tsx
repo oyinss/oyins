@@ -27,6 +27,8 @@ import {
   type AutoScrollOptions,
   type DragEndEvent,
 } from "@dnd-kit/core";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import { restrictToFirstScrollableAncestor, restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import {
   Fragment,
@@ -300,6 +302,9 @@ const FAVORITE_MODEL_AUTO_SCROLL: AutoScrollOptions = {
   acceleration: 3,
 };
 
+// Same drag bounds as pinned sessions: up and down, inside the list.
+const FAVORITE_MODEL_DRAG_MODIFIERS = [restrictToVerticalAxis, restrictToFirstScrollableAncestor];
+
 // Same sensor and drag distance as the sidebar thread list. Module-level so
 // its identity stays stable (fresh options rebuild the DndContext and rows).
 const FAVORITE_MODEL_POINTER_SENSOR_OPTIONS = {
@@ -409,6 +414,7 @@ function ModelPickerList({
             sensors={dndSensors}
             autoScroll={FAVORITE_MODEL_AUTO_SCROLL}
             collisionDetection={closestCenter}
+            modifiers={FAVORITE_MODEL_DRAG_MODIFIERS}
             onDragEnd={handleDragEnd}
           >
             <SortableContext items={[...itemKeys]} strategy={verticalListSortingStrategy}>
@@ -496,7 +502,13 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes this picker's mount to global keydown handlers
   useLayoutEffect(() => registerModelPickerContent(view.document), [view]);
   const highlightedModelKeyRef = useRef<string | null>(null);
-  const { favorites } = useEnvironmentModelPreferences(props.environmentId);
+  const { favorites: savedFavorites } = useEnvironmentModelPreferences(props.environmentId);
+  // Like a pinned session, a dropped model holds its new place until the save comes back.
+  const [droppedOrder, setDroppedOrder] = useState<{
+    base: typeof savedFavorites;
+    next: typeof savedFavorites;
+  } | null>(null);
+  const favorites = droppedOrder?.base === savedFavorites ? droppedOrder.next : savedFavorites;
   const activeEntry = props.instanceEntries.find(
     (entry) => entry.instanceId === props.activeInstanceId,
   );
@@ -597,7 +609,10 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     const reordered = [...favorites];
     const [moved] = reordered.splice(from, 1);
     reordered.splice(to, 0, moved!);
-    void savePreferences({ favorites: reordered });
+    setDroppedOrder({ base: savedFavorites, next: reordered });
+    void savePreferences({ favorites: reordered }).then((result) => {
+      if (!result || AsyncResult.isFailure(result)) setDroppedOrder(null);
+    });
   };
   const toggleFavorite = useToggleEnvironmentModelFavorite(props.environmentId);
 

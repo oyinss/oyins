@@ -59,10 +59,13 @@ export const ModelListRow = memo(function ModelListRow(props: {
 
   const key = modelPickerModelKey(props.instanceId, props.slug);
   const canDrag = Boolean(props.onMoveFavorite && !props.disabledReason);
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+  const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: key,
     disabled: !canDrag,
   });
+  // Base UI's item calls preventDefault() on pointerdown in the capture phase, and dnd-kit ignores a
+  // prevented press. Our capture handler runs first, so start the drag from there.
+  const { onPointerDown: onDragPointerDown, ...dragListeners } = listeners ?? {};
   const row = (
     <ComboboxItem
       ref={canDrag ? setNodeRef : undefined}
@@ -74,8 +77,11 @@ export const ModelListRow = memo(function ModelListRow(props: {
             }
           : undefined
       }
-      {...(canDrag ? attributes : undefined)}
-      {...(canDrag ? listeners : undefined)}
+      // No sortable `attributes`: they would replace the item's "option" role with "button".
+      {...(canDrag ? dragListeners : undefined)}
+      onPointerDownCapture={
+        canDrag ? (onDragPointerDown as React.PointerEventHandler | undefined) : undefined
+      }
       onContextMenu={props.onContextMenu}
       hideIndicator
       selectedFill={false}
