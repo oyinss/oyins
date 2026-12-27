@@ -1,6 +1,8 @@
 import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { T, useGT } from "gt-react";
-import { memo, useState } from "react";
+import { memo } from "react";
 import { CheckIcon, StarIcon } from "lucide-react";
 import { getDisplayModelName } from "./providerIconUtils";
 import { ComboboxItem } from "../ui/combobox";
@@ -8,11 +10,10 @@ import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { Kbd } from "../ui/kbd";
 import { cn } from "~/lib/utils";
+import { textDirection } from "~/textDirection";
 import { modelPickerModelKey } from "./modelPickerKeys";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-
-const FAVORITE_DRAG_TYPE = "application/x-t3-favorite-model";
 
 function providerSubtitle(providerDisplayName: string, subProvider: string | undefined): string {
   const sub = subProvider?.trim();
@@ -40,6 +41,7 @@ export const ModelListRow = memo(function ModelListRow(props: {
   providerBadgeText?: string | undefined;
   showNewBadge?: boolean;
   unavailable?: boolean;
+  notice?: string | undefined;
   jumpLabel?: string | null;
   disabledReason?: string | null;
   onMoveFavorite: ((source: string, target: string) => void) | undefined;
@@ -56,53 +58,35 @@ export const ModelListRow = memo(function ModelListRow(props: {
   const subtitle = providerSubtitle(props.providerDisplayName, props.subProvider);
 
   const key = modelPickerModelKey(props.instanceId, props.slug);
-  const [dropTarget, setDropTarget] = useState(false);
+  const canDrag = Boolean(props.onMoveFavorite && !props.disabledReason);
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: key,
+    disabled: !canDrag,
+  });
   const row = (
     <ComboboxItem
+      ref={canDrag ? setNodeRef : undefined}
+      style={
+        canDrag
+          ? {
+              transform: CSS.Transform.toString(transform),
+              transition,
+            }
+          : undefined
+      }
+      {...(canDrag ? attributes : undefined)}
+      {...(canDrag ? listeners : undefined)}
       onContextMenu={props.onContextMenu}
       hideIndicator
       selectedFill={false}
       index={props.index}
       value={key}
-      draggable={Boolean(props.onMoveFavorite && !props.disabledReason)}
-      onPointerDownCapture={(event) => {
-        if (props.onMoveFavorite && event.pointerType === "mouse") event.preventBaseUIHandler();
-      }}
-      onMouseDown={(event) => {
-        if (props.onMoveFavorite) event.preventBaseUIHandler();
-      }}
-      onMouseUp={(event) => {
-        if (props.onMoveFavorite) event.preventBaseUIHandler();
-      }}
-      onDragStart={(event) => {
-        if (!props.onMoveFavorite || (event.target as Element).closest("button")) {
-          event.preventDefault();
-          return;
-        }
-        event.dataTransfer.effectAllowed = "move";
-        event.dataTransfer.setData(FAVORITE_DRAG_TYPE, key);
-        event.stopPropagation();
-      }}
-      onDragOver={(event) => {
-        if (!props.onMoveFavorite || !event.dataTransfer.types.includes(FAVORITE_DRAG_TYPE)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        event.dataTransfer.dropEffect = "move";
-        setDropTarget(true);
-      }}
-      onDragLeave={() => setDropTarget(false)}
-      onDrop={(event) => {
-        if (!props.onMoveFavorite || !event.dataTransfer.types.includes(FAVORITE_DRAG_TYPE)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        setDropTarget(false);
-        props.onMoveFavorite(event.dataTransfer.getData(FAVORITE_DRAG_TYPE), key);
-      }}
       disabled={Boolean(props.disabledReason)}
-      accent={props.isSelected || dropTarget}
+      accent={props.isSelected || isDragging}
       className={cn(
         "group relative w-full !min-w-0 max-w-full cursor-pointer items-start",
-        props.onMoveFavorite && "cursor-grab active:cursor-grabbing",
+        canDrag && "cursor-grab touch-none active:cursor-grabbing",
+        isDragging && "z-10",
         props.disabledReason &&
           "data-disabled:pointer-events-auto data-disabled:cursor-not-allowed",
       )}
@@ -124,6 +108,8 @@ export const ModelListRow = memo(function ModelListRow(props: {
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
           <span className="min-w-0 break-words text-sm font-semibold leading-snug">
             {displayName}
+            {/* The logo is decorative, so name the provider for screen readers. */}
+            <span className="sr-only">, {props.providerDisplayName}</span>
           </span>
           {props.showNewBadge ? (
             <span
@@ -145,6 +131,14 @@ export const ModelListRow = memo(function ModelListRow(props: {
         >
           {subtitle}
         </span>
+        {props.notice ? (
+          <div
+            className="mt-1 text-xs font-normal leading-snug text-muted-foreground wrap-break-word"
+            dir={textDirection(props.notice)}
+          >
+            {props.notice}
+          </div>
+        ) : null}
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5 self-center">

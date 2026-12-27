@@ -20,6 +20,16 @@ import { groupModelsBySubProvider } from "@t3tools/client-runtime/providerSubPro
 import { useNavigate } from "@tanstack/react-router";
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
 import {
+  DndContext,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type AutoScrollOptions,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import {
   memo,
   useState,
   useEffect,
@@ -95,6 +105,7 @@ type ModelPickerItem = {
   acpRegistryIconUrl?: string | undefined;
   continuationGroupKey?: string | undefined;
   isLegacy?: boolean | undefined;
+  notice?: string;
   isUnavailable?: boolean | undefined;
 };
 
@@ -282,16 +293,24 @@ function ModelPickerProviderNotices({
   );
 }
 
+// Matches SIDEBAR_AUTO_SCROLL so dragging favorite models feels as smooth as dragging sessions.
+const FAVORITE_MODEL_AUTO_SCROLL: AutoScrollOptions = {
+  threshold: { x: 0, y: 0.05 },
+  acceleration: 3,
+};
+
 function ModelPickerList({
   listRef,
   itemKeys,
   extraData,
   renderItem,
+  onMoveFavorite,
 }: {
   listRef: RefObject<LegendListRef | null>;
   itemKeys: ReadonlyArray<string>;
   extraData: unknown;
   renderItem: (props: { item: string; index: number }) => ReactNode;
+  onMoveFavorite?: ((source: string, target: string) => void) | undefined;
 }) {
   const gt = useGT();
   const [showTopScrollFade, setShowTopScrollFade] = useState(false);
@@ -303,6 +322,38 @@ function ModelPickerList({
     setShowBottomScrollFade(!metrics.isAtEnd);
   };
   const scrollRef = useLegendListRef(listRef, updateScrollFades);
+  const dndSensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+  );
+  const handleDragEnd = (event: DragEndEvent) => {
+    if (!onMoveFavorite || !event.over || event.active.id === event.over.id) return;
+    onMoveFavorite(String(event.active.id), String(event.over.id));
+  };
+
+  const list = (
+    <LegendList<string>
+      ref={scrollRef}
+      data={itemKeys}
+      extraData={extraData}
+      keyExtractor={(modelKey) => modelKey}
+      renderItem={renderItem}
+      estimatedItemSize={MODEL_LIST_ESTIMATED_ITEM_SIZE}
+      drawDistance={480}
+      recycleItems
+      contentContainerClassName="pl-2 pr-px"
+      ItemSeparatorComponent={ModelListSeparator}
+      onLayout={updateScrollFades}
+      onScroll={updateScrollFades}
+      onReady={updateScrollFades}
+      className={cn(
+        "scrollbar-gutter-stable h-full overflow-x-hidden overscroll-y-contain py-1.5 [&::-webkit-scrollbar-track]:my-2",
+        getVirtualizedScrollFadeClassName({
+          top: showTopScrollFade,
+          bottom: showBottomScrollFade,
+        }),
+      )}
+    />
+  );
 
   return (
     <div
@@ -312,28 +363,20 @@ function ModelPickerList({
       )}
     >
       <ComboboxListVirtualized aria-label={gt`Models`}>
-        <LegendList<string>
-          ref={scrollRef}
-          data={itemKeys}
-          extraData={extraData}
-          keyExtractor={(modelKey) => modelKey}
-          renderItem={renderItem}
-          estimatedItemSize={MODEL_LIST_ESTIMATED_ITEM_SIZE}
-          drawDistance={480}
-          recycleItems
-          contentContainerClassName="pl-2 pr-px"
-          ItemSeparatorComponent={ModelListSeparator}
-          onLayout={updateScrollFades}
-          onScroll={updateScrollFades}
-          onReady={updateScrollFades}
-          className={cn(
-            "scrollbar-gutter-stable h-full overflow-x-hidden overscroll-y-contain py-1.5 [&::-webkit-scrollbar-track]:my-2",
-            getVirtualizedScrollFadeClassName({
-              top: showTopScrollFade,
-              bottom: showBottomScrollFade,
-            }),
-          )}
-        />
+        {onMoveFavorite ? (
+          <DndContext
+            sensors={dndSensors}
+            autoScroll={FAVORITE_MODEL_AUTO_SCROLL}
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd}
+          >
+            <SortableContext items={[...itemKeys]} strategy={verticalListSortingStrategy}>
+              {list}
+            </SortableContext>
+          </DndContext>
+        ) : (
+          list
+        )}
       </ComboboxListVirtualized>
     </div>
   );
@@ -647,6 +690,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
           ...(model.subProvider ? { subProvider: model.subProvider } : {}),
           ...(model.badge ? { badge: model.badge } : {}),
           ...(model.isLegacy ? { isLegacy: true } : {}),
+          ...(model.notice ? { notice: model.notice } : {}),
           ...(model.isUnavailable ? { isUnavailable: true } : {}),
           instanceId,
           driverKind: entry.driverKind,
@@ -1172,6 +1216,9 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
               listRef={modelListRef}
               itemKeys={filteredItemKeys}
               extraData={modelListExtraData}
+              onMoveFavorite={
+                selectedInstanceId === "favorites" && !isSearching ? moveFavorite : undefined
+              }
               renderItem={({ item: modelKey, index }) => {
                 if (legacySection?.key === modelKey) {
                   return (
@@ -1264,6 +1311,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                     providerBadgeText={badgeTextByInstanceId.get(model.instanceId)}
                     showNewBadge={model.badge === "new"}
                     unavailable={model.isUnavailable === true}
+                    notice={model.notice}
                     jumpLabel={modelJumpLabelByKey.get(modelKey) ?? null}
                     disabledReason={disabledReason}
                     onMoveFavorite={
