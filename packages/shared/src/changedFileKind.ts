@@ -38,6 +38,7 @@ const GENERATED_FILES = new Set([
   "gradle.lockfile",
   "gradlew",
   "gradlew.bat",
+  "lint-baseline.xml",
   "mix.lock",
   "module.bazel.lock",
   "mvnw",
@@ -56,11 +57,15 @@ const GENERATED_FILES = new Set([
   "pubspec.lock",
   "uniwind-types.d.ts",
   "uv.lock",
+  "verification-metadata.xml",
   "worker-configuration.d.ts",
   "yarn.lock",
 ]);
 // Unity writes a `.meta` file beside every asset. Other tools use that suffix for files people edit.
 const UNITY_META_PATH = /(^|\/)(Assets|Packages)\/.+\.meta$/;
+// Yarn downloads itself and its plugins here, and writes the editor SDKs. `.yarn/patches` holds edits
+// people make.
+const YARN_DOWNLOAD_PATH = /(^|\/)\.yarn\/(?:(?:releases|plugins)\/.+\.[cm]?js|sdks\/.+)$/;
 const GENERATED_NAME =
   /(^zz_generated\.|\.generated\.|\.gen\.|\.(g|freezed)\.dart$|\.designer\.(cs|vb)$|\.g(\.i)?\.cs$|\.pb\.((gw|validate)\.)?go$|\.connect\.go$|_easyjson\.go$|\.sql\.go$|_templ\.go$|\.twirp\.go$|_generated\.(go|h|rs|swift|dart)$|\.(pb|grpc)\.swift$|\.pb(grpc|enum|json|server)?\.dart$|_pb2(_grpc)?\.pyi?$|_pb\.(js|ts|d\.ts|rb)$|\.pb-c\.[ch]$|\.pb\.(cc|h)$|\.min\.(js|css)$|\.([cm]?js|jsx|d\.[cm]?ts|css)\.map$)/i;
 const GENERATED_DIRS = new Set(["__generated__", "_generated", "generated"]);
@@ -169,6 +174,7 @@ export function classifyChangedFile(path: string): ChangedFileKind {
     GENERATED_FILES.has(name.toLowerCase()) ||
     GENERATED_NAME.test(name) ||
     name === "wire_gen.go" ||
+    YARN_DOWNLOAD_PATH.test(path) ||
     inDir(GENERATED_DIRS)
   )
     return "generated";
