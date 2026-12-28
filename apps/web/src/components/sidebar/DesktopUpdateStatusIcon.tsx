@@ -2,8 +2,12 @@ import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { CheckIcon, CircleArrowUpIcon, DownloadIcon, RotateCwIcon } from "lucide-react";
 import type { AnimationEventHandler } from "react";
 
+import { observeVisibleAnimation } from "~/lib/visibleAnimation";
+import { cn } from "~/lib/utils";
+
 const DOWNLOAD_PROGRESS_RADIUS = 14;
 const DOWNLOAD_PROGRESS_CIRCUMFERENCE = 2 * Math.PI * DOWNLOAD_PROGRESS_RADIUS;
+const UNKNOWN_PROGRESS_ARC_PERCENT = 25;
 
 export type DesktopUpdateStatusIconState =
   | "idle"
@@ -53,14 +57,23 @@ function DesktopUpdateAvailableIcon() {
 }
 
 function DesktopUpdateDownloadingIcon({ percent }: { readonly percent: number | null }) {
-  const normalizedPercent = normalizeDesktopUpdateDownloadPercent(percent);
+  // A build reports no percentage, so a short arc turns instead of a ring stuck at zero.
+  const isUnknown = percent === null;
+  const normalizedPercent = isUnknown
+    ? UNKNOWN_PROGRESS_ARC_PERCENT
+    : normalizeDesktopUpdateDownloadPercent(percent);
   const progressOffset = DOWNLOAD_PROGRESS_CIRCUMFERENCE * (1 - normalizedPercent / 100);
 
   return (
     <span className="relative grid size-8 place-items-center">
       <svg
+        key={isUnknown ? "unknown" : "known"}
+        ref={isUnknown ? observeVisibleAnimation : undefined}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 size-full -rotate-90"
+        className={cn(
+          "pointer-events-none absolute inset-0 size-full",
+          isUnknown ? "motion-safe:visible-animate-spin" : "-rotate-90",
+        )}
         viewBox="0 0 32 32"
       >
         <circle
