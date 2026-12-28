@@ -145,16 +145,22 @@ export const makeMemorySpikeRecorder = Effect.gen(function* () {
       profiledPolls = 1;
       yield* command("HeapProfiler.startSampling", { samplingInterval: 65_536 });
     });
-    const finishProfile = Effect.gen(function* () {
-      const result = (yield* command("HeapProfiler.stopSampling")) as {
+    const readProfile = Effect.fnUntraced(function* (
+      method: "getSamplingProfile" | "stopSampling",
+    ) {
+      const result = (yield* command(`HeapProfiler.${method}`)) as {
         readonly profile: { readonly head: SamplingNode };
       } | null;
+      return result === null ? null : topAllocations(result.profile.head);
+    });
+    const finishProfile = Effect.gen(function* () {
+      const allocations = yield* readProfile("stopSampling");
       profiledPolls = 0;
       cooldown = PROFILE_COOLDOWN_POLLS;
       yield* Effect.sync(() => {
         if (inspector.isAttached()) inspector.detach();
       });
-      return result === null ? null : topAllocations(result.profile.head);
+      return allocations;
     });
     const write = Effect.fnUntraced(function* (
       event: "climbing" | "spike" | "profile" | "ended",
@@ -187,7 +193,9 @@ export const makeMemorySpikeRecorder = Effect.gen(function* () {
       if (rssMb >= spikeMb && !spiking) {
         spiking = true;
         peakMb = rssMb;
-        yield* write("spike", pid, rssMb);
+        // A profile lists only memory still held, so read it before a short spike clears.
+        const allocations = profiledPolls > 0 ? yield* readProfile("getSamplingProfile") : null;
+        yield* write("spike", pid, rssMb, { allocations });
       }
       peakMb = Math.max(peakMb, rssMb);
       if (profiledPolls >= MAX_PROFILED_POLLS || (profiledPolls > 0 && rssMb < climbMb)) {
