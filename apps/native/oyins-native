@@ -1,0 +1,14 @@
+#!/bin/sh
+# Oyins Native launcher: builds the release binary if needed, then runs it.
+# Connection comes from OYINS_URL/OYINS_TOKEN (T3_URL/T3_TOKEN also work),
+# or from the connect screen on first run.
+set -eu
+
+DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+BIN="$DIR/target/release/oyins-native"
+
+if [ ! -x "$BIN" ]; then
+    cargo build --release -j2 --manifest-path "$DIR/Cargo.toml" -p oyins-native
+fi
+
+exec "$BIN" "$@"
