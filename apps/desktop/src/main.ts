@@ -75,6 +75,7 @@ import * as DesktopTelemetryPublisher from "./telemetry/DesktopTelemetryPublishe
 import * as DesktopRendererHistory from "./telemetry/DesktopRendererHistory.ts";
 import * as DesktopUpdatePolicy from "./updates/DesktopUpdatePolicy.ts";
 import * as DesktopUpdates from "./updates/DesktopUpdates.ts";
+import * as PersonalUpdates from "./updates/PersonalUpdates.ts";
 import * as BrowserImport from "./preview/BrowserImport/BrowserImport.ts";
 import * as LinuxBrowserSecret from "./preview/BrowserImport/LinuxBrowserSecret.ts";
 import * as AppleSpeech from "./speech/AppleSpeech.ts";
@@ -243,6 +244,12 @@ const layerDesktopLocalEnvironmentAuth = DesktopLocalEnvironmentAuth.layer.pipe(
   Layer.provideMerge(layerDesktopBackend),
 );
 
+const layerUpdater: Layer.Layer<
+  DesktopUpdates.DesktopUpdates,
+  Layer.Error<typeof DesktopUpdates.layer>,
+  Layer.Services<typeof DesktopUpdates.layer> | Layer.Services<typeof PersonalUpdates.layer>
+> = process.env.OYINS_PERSONAL === "1" ? PersonalUpdates.layer : DesktopUpdates.layer;
+
 const layerDesktopApplication = Layer.mergeAll(
   DesktopLifecycle.layer,
   layerDesktopAppActivation,
@@ -262,7 +269,7 @@ const layerDesktopApplication = Layer.mergeAll(
   Layer.provideMerge(layerDesktopSnapShot),
   Layer.provideMerge(layerDesktopTray),
   Layer.provideMerge(
-    DesktopUpdates.layer.pipe(
+    layerUpdater.pipe(
       Layer.provide(DesktopUpdatePolicy.layer),
       Layer.provide(DesktopNetworkCost.layer),
       Layer.provide(DesktopAlwaysOn.layer),

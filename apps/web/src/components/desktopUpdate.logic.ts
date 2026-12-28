@@ -42,6 +42,9 @@ export function getDesktopUpdateReleaseUrl(
 ): string | null {
   const normalizedVersion = version?.trim();
   if (!normalizedVersion) return null;
+  // The personal build names its upstream commit in build metadata; it has no release page.
+  const commit = /\+([0-9a-f]{7,40})$/u.exec(normalizedVersion)?.[1];
+  if (commit) return `https://github.com/${DEFAULT_DESKTOP_RELEASE_REPOSITORY}/commits/${commit}`;
   return `${desktopReleaseRepositoryUrl(repository)}/tag/v${encodeURIComponent(normalizedVersion)}`;
 }
 
