@@ -8,6 +8,7 @@
 import type * as Electron from "electron";
 import * as Config from "effect/Config";
 import * as DateTime from "effect/DateTime";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
@@ -24,6 +25,12 @@ const CLIMB_MARGIN_MB = 110;
 const MAX_PROFILED_POLLS = 9;
 const PROFILE_COOLDOWN_POLLS = 60;
 const TOP_ALLOCATIONS = 30;
+const DEFAULT_CLEANUP_MB = 250;
+/** Below this the renderer is too small to hold that much engine memory, so its map is not read. */
+const CLEANUP_CHECK_MARGIN_MB = 200;
+const CLEANUP_GAP_POLLS = 6;
+const CLEANUP_BACKOFF_POLLS = 60;
+const WORTHWHILE_CLEANUP_MB = 50;
 
 class MemoryProbeError extends Schema.TaggedError<MemoryProbeError>()("MemoryProbeError", {
   cause: Schema.Defect(),
@@ -39,6 +46,8 @@ interface SamplingNode {
   readonly selfSize: number;
   readonly children: ReadonlyArray<SamplingNode>;
 }
+
+const ENGINE_REGION = "[anon:v8]";
 
 const PAGE_STATE = `(() => {
   const canvases = [...document.querySelectorAll("canvas")];
@@ -116,6 +125,9 @@ export const makeMemorySpikeRecorder = Effect.gen(function* () {
   const spikeMb = yield* Config.Int("OYINS_MEMORY_SPIKE_MB").pipe(
     Config.withDefault(DEFAULT_SPIKE_MB),
   );
+  const cleanupMb = yield* Config.Int("OYINS_MEMORY_CLEANUP_MB").pipe(
+    Config.withDefault(DEFAULT_CLEANUP_MB),
+  );
   const climbMb = spikeMb - CLIMB_MARGIN_MB;
   const writer = yield* makeRotatingLogFileWriter({
     filePath: path.join(environment.logDir, "memory-spikes.ndjson"),
@@ -132,6 +144,7 @@ export const makeMemorySpikeRecorder = Effect.gen(function* () {
     let cooldown = 0;
     let spiking = false;
     let peakMb = 0;
+    let cleanupWait = 0;
 
     const command = (method: string, params?: object) =>
       probe<unknown>(() => inspector.sendCommand(method, params));
@@ -162,20 +175,49 @@ export const makeMemorySpikeRecorder = Effect.gen(function* () {
       });
       return allocations;
     });
+    const readMemoryMap = (pid: number) =>
+      fileSystem.readFileString(`/proc/${pid}/smaps`).pipe(
+        Effect.map(summarizeMemoryMap),
+        Effect.orElseSucceed(() => null),
+      );
     const write = Effect.fnUntraced(function* (
-      event: "climbing" | "spike" | "profile" | "ended",
+      event: "climbing" | "spike" | "profile" | "ended" | "cleanup",
       pid: number,
       rssMb: number,
       extra: object = {},
     ) {
-      const memoryMap = yield* fileSystem.readFileString(`/proc/${pid}/smaps`).pipe(
-        Effect.map(summarizeMemoryMap),
-        Effect.orElseSucceed(() => null),
-      );
+      const memoryMap = yield* readMemoryMap(pid);
       const page = yield* probe<unknown>(() => webContents.executeJavaScript(PAGE_STATE));
       const heap = inspector.isAttached() ? yield* command("Runtime.getHeapUsage") : null;
       const at = DateTime.formatIso(yield* DateTime.now);
       yield* writer.writeText(encodeLine({ at, event, rssMb, memoryMap, heap, page, ...extra }));
+    });
+
+    // V8 leaves its memory outside the page heap out of heap-size reports, and it can pass 300 MB
+    // before a collection that frees nearly all of it.
+    const cleanUp = Effect.fnUntraced(function* (pid: number, rssMb: number) {
+      const engineBeforeMb = (yield* readMemoryMap(pid))?.[ENGINE_REGION] ?? 0;
+      if (engineBeforeMb < cleanupMb) return;
+      const attachedHere = yield* Effect.sync(() => {
+        if (inspector.isAttached()) return false;
+        inspector.attach("1.3");
+        return true;
+      });
+      const [took, collected] = yield* command("HeapProfiler.collectGarbage").pipe(Effect.timed);
+      yield* Effect.sync(() => {
+        if (attachedHere && inspector.isAttached()) inspector.detach();
+      });
+      const engineAfterMb = (yield* readMemoryMap(pid))?.[ENGINE_REGION] ?? 0;
+      cleanupWait =
+        engineBeforeMb - engineAfterMb >= WORTHWHILE_CLEANUP_MB
+          ? CLEANUP_GAP_POLLS
+          : CLEANUP_BACKOFF_POLLS;
+      yield* write("cleanup", pid, rssMb, {
+        engineBeforeMb,
+        engineAfterMb,
+        pauseMs: Math.round(Duration.toMillis(took)),
+        completed: collected !== null,
+      });
     });
 
     const poll = Effect.gen(function* () {
@@ -205,6 +247,11 @@ export const makeMemorySpikeRecorder = Effect.gen(function* () {
       if (spiking && rssMb < climbMb) {
         spiking = false;
         yield* write("ended", pid, rssMb, { peakMb });
+      }
+      // Last, so a spike is recorded before its memory is freed.
+      cleanupWait = Math.max(0, cleanupWait - 1);
+      if (cleanupWait === 0 && rssMb >= cleanupMb + CLEANUP_CHECK_MARGIN_MB) {
+        yield* cleanUp(pid, rssMb);
       }
     }).pipe(Effect.catchCause((cause) => Effect.logDebug("Memory spike poll failed", cause)));
 
