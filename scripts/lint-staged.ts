@@ -8,15 +8,23 @@ import * as NodePath from "node:path";
 
 const { NODE_PATH: _mainCheckoutPackages, ...env } = process.env;
 const root = NodePath.join(import.meta.dirname, "..");
-const result = NodeChildProcess.spawnSync(
-  process.execPath,
-  [
-    NodePath.join(root, "node_modules/@effect/tsgo/dist/effect-tsgo.cjs"),
-    "vp",
-    "lint",
-    "--no-error-on-unmatched-pattern",
-    ...process.argv.slice(2),
-  ],
-  { cwd: root, env, stdio: "inherit" },
-);
-process.exitCode = result.status ?? 1;
+// Oxlint uses more memory the more files it gets. Some files, such as ChatView.tsx, stay heavy alone.
+const FILES_PER_RUN = 60;
+const args = process.argv.slice(2);
+let exitCode = 0;
+for (let start = 0; start === 0 || start < args.length; start += FILES_PER_RUN) {
+  const result = NodeChildProcess.spawnSync(
+    process.execPath,
+    [
+      NodePath.join(root, "node_modules/@effect/tsgo/dist/effect-tsgo.cjs"),
+      "vp",
+      "lint",
+      "--no-error-on-unmatched-pattern",
+      ...args.slice(start, start + FILES_PER_RUN),
+    ],
+    { cwd: root, env, stdio: "inherit" },
+  );
+  // Keep going after a failure so every problem is reported at once.
+  exitCode ||= result.status ?? 1;
+}
+process.exitCode = exitCode;
