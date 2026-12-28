@@ -488,15 +488,36 @@ function shouldReportTerminalMouse(
   return tracking && !event.shiftKey && !event.ctrlKey && !event.metaKey;
 }
 
-// Personal build: plain left-drag selects and plain right-click opens our menu even while a program
-// such as tmux tracks the mouse. Holding Shift hands those two buttons to the program instead.
+// Personal build: a plain right-click opens our menu even while a program such as tmux tracks the
+// mouse, and Shift hands it to the program. Every other button keeps Shift as the local override.
 function shouldReportTerminalPress(
   tracking: boolean,
   event: Pick<MouseEvent, "ctrlKey" | "metaKey" | "shiftKey">,
   button: number,
 ): boolean {
-  if (button !== 0 && button !== 2) return shouldReportTerminalMouse(tracking, event);
+  if (button !== 2) return shouldReportTerminalMouse(tracking, event);
   return tracking && event.shiftKey && !event.ctrlKey && !event.metaKey;
+}
+
+const PROGRAM_SELECTION_START = "\x1b]52;";
+const PROGRAM_SELECTION_WAIT_MS = 2_000;
+const MAX_PROGRAM_SELECTION_LENGTH = 8 * 1024 * 1024;
+
+/** Reads the text of the first complete OSC 52 copy, or null while it is still arriving. */
+export function readProgramSelection(output: string): string | null {
+  const start = output.indexOf(PROGRAM_SELECTION_START);
+  if (start === -1) return null;
+  const match = /^[^;\x07\x1b]*;([A-Za-z0-9+/=]*)(?:\x07|\x1b\\)/.exec(
+    output.slice(start + PROGRAM_SELECTION_START.length),
+  );
+  if (!match?.[1]) return null;
+  try {
+    return new TextDecoder().decode(
+      Uint8Array.from(atob(match[1]), (character) => character.charCodeAt(0)),
+    );
+  } catch {
+    return null;
+  }
 }
 
 // macOS Chromium reports Control-click as a primary press and opens the context menu on it.
@@ -741,6 +762,10 @@ export class GhosttyTerminalSurface {
   // The non-touch press the canvas holds captured, whatever it is doing.
   private canvasPress: TerminalPress | null = null;
   private mouseReportingPointerId: number | null = null;
+  // Text a program copied right after a drag we reported to it; tmux can select past the screen.
+  private programSelection = "";
+  private programSelectionOutput: string | null = null;
+  private programSelectionDeadline = 0;
   private mouseReportingButton: number | null = null;
   private linkActivationPointerId: number | null = null;
   private linkActivationLink: TerminalLinkWithRange | null = null;
@@ -994,6 +1019,7 @@ export class GhosttyTerminalSurface {
 
   write(data: string): void {
     if (this.disposed) return;
+    if (this.programSelectionOutput !== null) this.captureProgramSelection(data);
     this.findCache = null;
     this.core.write(
       data,
@@ -1007,8 +1033,35 @@ export class GhosttyTerminalSurface {
     this.requestRender();
   }
 
+  private captureProgramSelection(data: string): void {
+    const output = (this.programSelectionOutput ?? "") + data;
+    const text = readProgramSelection(output);
+    const started = output.includes(PROGRAM_SELECTION_START);
+    if (
+      text !== null ||
+      output.length > MAX_PROGRAM_SELECTION_LENGTH ||
+      (!started && performance.now() > this.programSelectionDeadline)
+    ) {
+      this.programSelection = text ?? "";
+      this.programSelectionOutput = null;
+      return;
+    }
+    this.programSelectionOutput = output;
+  }
+
+  private clearProgramSelection(): void {
+    this.programSelection = "";
+    this.programSelectionOutput = null;
+  }
+
+  /** What the program that tracks the mouse last selected by dragging, or an empty string. */
+  getProgramSelection(): string {
+    return this.core.isMouseTracking() ? this.programSelection : "";
+  }
+
   resetAndWrite(data: string): void {
     if (this.disposed) return;
+    this.clearProgramSelection();
     this.cancelSynchronizedRenderTimer();
     this.lastMouseMotionData = null;
     this.wheelRemainder = 0;
@@ -1416,6 +1469,8 @@ export class GhosttyTerminalSurface {
     if (!event.repeat) this.encodedKeyCodes.delete(event.code);
     this.setHardwareKeys(isTerminalHardwareKey(event, this.composing));
     this.clearLineAnnouncement();
+    // A key such as q or y can end the program's selection, and nothing reports that to us.
+    if (!["Shift", "Control", "Alt", "Meta"].includes(event.key)) this.clearProgramSelection();
     if (isTerminalAltGraphText(event) || !this.options.beforeKey(event)) return;
     // IME candidates belong to the textarea, even if the key also resembles
     // a local shortcut. Safari signals the initial composition with code 229.
@@ -1839,6 +1894,7 @@ export class GhosttyTerminalSurface {
       return;
     }
     this.focus();
+    if (event.button === 0) this.clearProgramSelection();
     if (shouldReportTerminalPress(this.core.isMouseTracking(), event, event.button)) {
       const button = ghosttyMouseButton(event.button);
       if (button === null) return;
@@ -2216,6 +2272,10 @@ export class GhosttyTerminalSurface {
     if (this.mouseReportingPointerId === event.pointerId) {
       event.preventDefault();
       event.stopPropagation();
+      if (event.button === 0 && event.type !== "pointercancel") {
+        this.programSelectionOutput = "";
+        this.programSelectionDeadline = performance.now() + PROGRAM_SELECTION_WAIT_MS;
+      }
       this.sendMouse("release", this.mouseReportingButton, event);
       this.mouseReportingPointerId = null;
       this.mouseReportingButton = null;
@@ -2240,14 +2300,6 @@ export class GhosttyTerminalSurface {
     if (!isTerminalPrimaryPress(event)) return;
     if (!this.selectionMoved && this.selectionMode === "cell") {
       this.clearSelection();
-      // A click that selected nothing still belongs to the program, such as a tmux window tab.
-      if (
-        event.type !== "pointercancel" &&
-        shouldReportTerminalMouse(this.core.isMouseTracking(), event)
-      ) {
-        this.sendMouse("press", ghosttyMouseButton(0), event);
-        this.sendMouse("release", ghosttyMouseButton(0), event);
-      }
     }
     this.options.onSelectionChange();
   };
@@ -2869,9 +2921,12 @@ export class GhosttyTerminalSurface {
     const report = this.core.encodeMouse({
       action,
       button,
-      // Shift only routes the press to the program; tmux would read it as a different binding.
+      // On a right-click Shift only chose the program; tmux would read it as another binding.
       mods:
-        (event.ctrlKey ? 1 << 1 : 0) | (event.altKey ? 1 << 2 : 0) | (event.metaKey ? 1 << 3 : 0),
+        (event.shiftKey && this.mouseReportingButton !== ghosttyMouseButton(2) ? 1 : 0) |
+        (event.ctrlKey ? 1 << 1 : 0) |
+        (event.altKey ? 1 << 2 : 0) |
+        (event.metaKey ? 1 << 3 : 0),
       x: Math.max(0, event.clientX - bounds.left),
       y: Math.max(0, event.clientY - bounds.top),
       screenWidth: bounds.width,

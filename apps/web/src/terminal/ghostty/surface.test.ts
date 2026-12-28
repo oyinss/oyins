@@ -802,32 +802,52 @@ describe("GhosttyTerminalSurface visibility", () => {
     },
   );
 
-  it("selects on a plain drag while a program tracks the mouse", async () => {
+  it("keeps the selection drag local after releasing Shift in DEC 1003 mode", async () => {
     const harness = createHarness();
     const surface = await harness.create();
     surface.write("\x1b[?1003h\x1b[?1006hhello world");
     harness.flushFrame();
-    harness.pointer("pointerdown", 5, 1);
-    harness.pointer("pointermove", 37, 1);
-    harness.pointer("pointerup", 37, 0);
+    harness.pointer("pointerdown", 5, 1, true);
+    harness.pointer("pointermove", 37, 1, false);
+    harness.pointer("pointerup", 37, 0, false);
     expect(harness.onData).not.toHaveBeenCalled();
     expect(surface.getSelection()).toBe("hello");
   });
 
-  it("sends a Shift-drag to the program without the Shift modifier", async () => {
+  it("keeps the text a program copies after a drag, even split across writes", async () => {
     const harness = createHarness();
     const surface = await harness.create();
     surface.write("\x1b[?1002h\x1b[?1006hhello world");
     harness.flushFrame();
-    harness.pointer("pointerdown", 5, 1, true);
-    harness.pointer("pointermove", 37, 1, true);
-    harness.pointer("pointerup", 37, 0, true);
-    expect(harness.onData.mock.calls.map(([data]) => data)).toEqual([
-      "\x1b[<0;1;1M",
-      "\x1b[<32;5;1M",
-      "\x1b[<0;5;1m",
-    ]);
-    expect(surface.getSelection()).toBe("");
+    const lines = Array.from({ length: 200 }, (_, index) => `Line ${index} ➜`).join("\n");
+    const bytes = new TextEncoder().encode(lines);
+    const copy = `\x1b]52;;${btoa(String.fromCharCode(...bytes))}\x07`;
+
+    // A copy nobody dragged for is not a selection.
+    surface.write(copy);
+    expect(surface.getProgramSelection()).toBe("");
+
+    harness.pointer("pointerdown", 5, 1);
+    harness.pointer("pointermove", 37, 1);
+    harness.pointer("pointerup", 37, 0);
+    surface.write(`redraw${copy.slice(0, 3)}`);
+    surface.write(copy.slice(3, 500));
+    surface.write(copy.slice(500));
+    expect(surface.getProgramSelection()).toBe(lines);
+
+    harness.pointer("pointerdown", 5, 1);
+    expect(surface.getProgramSelection()).toBe("");
+  });
+
+  it("reports a drag held below the grid on the last row", async () => {
+    const harness = createHarness();
+    const surface = await harness.create();
+    surface.setSharedGrid({ cols: 10, rows: 4 });
+    surface.write("\x1b[?1002h\x1b[?1006h");
+    harness.flushFrame();
+    harness.pointer("pointerdown", 5, 1);
+    harness.pointer("pointermove", 5, 1, {}, 0, 5_000);
+    expect(harness.onData.mock.calls.at(-1)).toEqual(["\x1b[<32;1;4M"]);
   });
 
   it("opens the context menu on a plain right-click but not with Shift while tracking", async () => {
@@ -862,7 +882,6 @@ describe("GhosttyTerminalSurface visibility", () => {
         pointerId: number;
         pointerType: string;
         button?: number;
-        shiftKey?: boolean;
       },
     ) => {
       target.dispatchEvent(
@@ -911,27 +930,9 @@ describe("GhosttyTerminalSurface visibility", () => {
     harness.onData.mockClear();
     surface.write("\x1b[?1002h\x1b[?1006h");
     harness.flushFrame();
-    dispatch(harness.canvas, "pointerdown", {
-      ...mouse,
-      clientX: 5,
-      clientY: 5,
-      shiftKey: true,
-      buttons: 1,
-    });
-    dispatch(harness.canvas, "pointermove", {
-      ...move,
-      clientX: 37,
-      clientY: 5,
-      shiftKey: true,
-      buttons: 1,
-    });
-    dispatch(harness.canvas, "pointerup", {
-      ...mouse,
-      clientX: 37,
-      clientY: 5,
-      shiftKey: true,
-      buttons: 0,
-    });
+    dispatch(harness.canvas, "pointerdown", { ...mouse, clientX: 5, clientY: 5, buttons: 1 });
+    dispatch(harness.canvas, "pointermove", { ...move, clientX: 37, clientY: 5, buttons: 1 });
+    dispatch(harness.canvas, "pointerup", { ...mouse, clientX: 37, clientY: 5, buttons: 0 });
     expect(harness.onData.mock.calls.map(([data]) => data)).toContain("\x1b[<32;5;1M");
   }
 

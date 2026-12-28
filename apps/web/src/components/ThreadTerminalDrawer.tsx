@@ -912,8 +912,22 @@ function TerminalSessionViewport({
         selection: TerminalContextSelection;
       } | null => {
         const activeTerminal = terminalRef.current;
-        if (!activeTerminal || !activeTerminal.hasSelection()) {
-          return null;
+        if (!activeTerminal) return null;
+        if (!activeTerminal.hasSelection()) {
+          // tmux owns a plain drag, and its text can reach past the rows on screen.
+          const programText = activeTerminal.getProgramSelection();
+          const text = programText.replace(/\r\n/g, "\n").replace(/^\n+|\n+$/g, "");
+          if (text.length === 0) return null;
+          return {
+            clipboardText: programText,
+            selection: {
+              terminalId,
+              terminalLabel: readTerminalLabel(),
+              lineStart: 1,
+              lineEnd: text.split("\n").length,
+              text,
+            },
+          };
         }
         const selectionText = activeTerminal.getSelection();
         const selectionPosition = activeTerminal.getSelectionPosition();
