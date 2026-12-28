@@ -802,16 +802,53 @@ describe("GhosttyTerminalSurface visibility", () => {
     },
   );
 
-  it("keeps the selection drag local after releasing Shift in DEC 1003 mode", async () => {
+  it("selects on a plain drag while a program tracks the mouse", async () => {
     const harness = createHarness();
     const surface = await harness.create();
     surface.write("\x1b[?1003h\x1b[?1006hhello world");
     harness.flushFrame();
-    harness.pointer("pointerdown", 5, 1, true);
-    harness.pointer("pointermove", 37, 1, false);
-    harness.pointer("pointerup", 37, 0, false);
+    harness.pointer("pointerdown", 5, 1);
+    harness.pointer("pointermove", 37, 1);
+    harness.pointer("pointerup", 37, 0);
     expect(harness.onData).not.toHaveBeenCalled();
     expect(surface.getSelection()).toBe("hello");
+  });
+
+  it("sends a Shift-drag to the program without the Shift modifier", async () => {
+    const harness = createHarness();
+    const surface = await harness.create();
+    surface.write("\x1b[?1002h\x1b[?1006hhello world");
+    harness.flushFrame();
+    harness.pointer("pointerdown", 5, 1, true);
+    harness.pointer("pointermove", 37, 1, true);
+    harness.pointer("pointerup", 37, 0, true);
+    expect(harness.onData.mock.calls.map(([data]) => data)).toEqual([
+      "\x1b[<0;1;1M",
+      "\x1b[<32;5;1M",
+      "\x1b[<0;5;1m",
+    ]);
+    expect(surface.getSelection()).toBe("");
+  });
+
+  it("opens the context menu on a plain right-click but not with Shift while tracking", async () => {
+    const harness = createHarness();
+    const onContextMenu = vi.fn();
+    const surface = await harness.create({ onContextMenu });
+    surface.write("\x1b[?1002h\x1b[?1006hhello world");
+    harness.flushFrame();
+    const menu = (shiftKey: boolean) =>
+      harness.canvas.dispatchEvent(
+        Object.assign(new Event("contextmenu", { cancelable: true }), {
+          button: 2,
+          shiftKey,
+          ctrlKey: false,
+          metaKey: false,
+        }),
+      );
+    menu(true);
+    expect(onContextMenu).not.toHaveBeenCalled();
+    menu(false);
+    expect(onContextMenu).toHaveBeenCalledTimes(1);
   });
 
   async function runPointerDrags(move: { pointerId: number; pointerType: string }) {
@@ -825,6 +862,7 @@ describe("GhosttyTerminalSurface visibility", () => {
         pointerId: number;
         pointerType: string;
         button?: number;
+        shiftKey?: boolean;
       },
     ) => {
       target.dispatchEvent(
@@ -873,9 +911,27 @@ describe("GhosttyTerminalSurface visibility", () => {
     harness.onData.mockClear();
     surface.write("\x1b[?1002h\x1b[?1006h");
     harness.flushFrame();
-    dispatch(harness.canvas, "pointerdown", { ...mouse, clientX: 5, clientY: 5, buttons: 1 });
-    dispatch(harness.canvas, "pointermove", { ...move, clientX: 37, clientY: 5, buttons: 1 });
-    dispatch(harness.canvas, "pointerup", { ...mouse, clientX: 37, clientY: 5, buttons: 0 });
+    dispatch(harness.canvas, "pointerdown", {
+      ...mouse,
+      clientX: 5,
+      clientY: 5,
+      shiftKey: true,
+      buttons: 1,
+    });
+    dispatch(harness.canvas, "pointermove", {
+      ...move,
+      clientX: 37,
+      clientY: 5,
+      shiftKey: true,
+      buttons: 1,
+    });
+    dispatch(harness.canvas, "pointerup", {
+      ...mouse,
+      clientX: 37,
+      clientY: 5,
+      shiftKey: true,
+      buttons: 0,
+    });
     expect(harness.onData.mock.calls.map(([data]) => data)).toContain("\x1b[<32;5;1M");
   }
 

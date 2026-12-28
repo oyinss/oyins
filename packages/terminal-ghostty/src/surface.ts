@@ -488,6 +488,17 @@ function shouldReportTerminalMouse(
   return tracking && !event.shiftKey && !event.ctrlKey && !event.metaKey;
 }
 
+// Personal build: plain left-drag selects and plain right-click opens our menu even while a program
+// such as tmux tracks the mouse. Holding Shift hands those two buttons to the program instead.
+function shouldReportTerminalPress(
+  tracking: boolean,
+  event: Pick<MouseEvent, "ctrlKey" | "metaKey" | "shiftKey">,
+  button: number,
+): boolean {
+  if (button !== 0 && button !== 2) return shouldReportTerminalMouse(tracking, event);
+  return tracking && event.shiftKey && !event.ctrlKey && !event.metaKey;
+}
+
 // macOS Chromium reports Control-click as a primary press and opens the context menu on it.
 function isTerminalPrimaryPress(event: Pick<MouseEvent, "button" | "ctrlKey">): boolean {
   return event.button === 0 && !(event.ctrlKey && isMacPlatform(navigator.platform));
@@ -1828,7 +1839,7 @@ export class GhosttyTerminalSurface {
       return;
     }
     this.focus();
-    if (shouldReportTerminalMouse(this.core.isMouseTracking(), event)) {
+    if (shouldReportTerminalPress(this.core.isMouseTracking(), event, event.button)) {
       const button = ghosttyMouseButton(event.button);
       if (button === null) return;
       event.preventDefault();
@@ -2229,6 +2240,14 @@ export class GhosttyTerminalSurface {
     if (!isTerminalPrimaryPress(event)) return;
     if (!this.selectionMoved && this.selectionMode === "cell") {
       this.clearSelection();
+      // A click that selected nothing still belongs to the program, such as a tmux window tab.
+      if (
+        event.type !== "pointercancel" &&
+        shouldReportTerminalMouse(this.core.isMouseTracking(), event)
+      ) {
+        this.sendMouse("press", ghosttyMouseButton(0), event);
+        this.sendMouse("release", ghosttyMouseButton(0), event);
+      }
     }
     this.options.onSelectionChange();
   };
@@ -2300,7 +2319,7 @@ export class GhosttyTerminalSurface {
   };
 
   private readonly onContextMenu = (event: MouseEvent) => {
-    if (shouldReportTerminalMouse(this.core.isMouseTracking(), event)) {
+    if (shouldReportTerminalPress(this.core.isMouseTracking(), event, 2)) {
       event.preventDefault();
       return;
     }
@@ -2850,11 +2869,9 @@ export class GhosttyTerminalSurface {
     const report = this.core.encodeMouse({
       action,
       button,
+      // Shift only routes the press to the program; tmux would read it as a different binding.
       mods:
-        (event.shiftKey ? 1 : 0) |
-        (event.ctrlKey ? 1 << 1 : 0) |
-        (event.altKey ? 1 << 2 : 0) |
-        (event.metaKey ? 1 << 3 : 0),
+        (event.ctrlKey ? 1 << 1 : 0) | (event.altKey ? 1 << 2 : 0) | (event.metaKey ? 1 << 3 : 0),
       x: Math.max(0, event.clientX - bounds.left),
       y: Math.max(0, event.clientY - bounds.top),
       screenWidth: bounds.width,
