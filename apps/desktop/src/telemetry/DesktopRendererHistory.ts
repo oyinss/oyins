@@ -9,6 +9,7 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as PubSub from "effect/PubSub";
 import * as Queue from "effect/Queue";
@@ -16,6 +17,7 @@ import * as Stream from "effect/Stream";
 
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 import { makeRotatingLogFileWriter } from "../app/DesktopObservability.ts";
+import { makeMemorySpikeRecorder } from "./MemorySpikeRecorder.ts";
 
 export interface RendererIdentity {
   readonly surface: "main" | "preview" | "splash" | "picture-in-picture" | "devtools";
@@ -105,6 +107,14 @@ const make = Effect.fn("DesktopRendererHistory.make")(function* () {
     Effect.catch(() =>
       Effect.logWarning("Renderer incident history could not be opened.").pipe(
         Effect.as({ writeText: (_chunk: string) => Effect.void }),
+      ),
+    ),
+  );
+
+  const watchMemorySpikes = yield* makeMemorySpikeRecorder.pipe(
+    Effect.catch(() =>
+      Effect.logWarning("The memory spike recorder could not start.").pipe(
+        Effect.as(Option.none()),
       ),
     ),
   );
@@ -250,6 +260,9 @@ const make = Effect.fn("DesktopRendererHistory.make")(function* () {
       webContents.on("render-process-gone", onGone);
       webContents.once("destroyed", onDestroyed);
       record(renderer, "created");
+      if (boundedIdentity.surface === "main" && Option.isSome(watchMemorySpikes)) {
+        runFork(watchMemorySpikes.value(webContents));
+      }
     }).pipe(
       Effect.catchCauseIf(
         (cause) => !Cause.hasInterrupts(cause),
