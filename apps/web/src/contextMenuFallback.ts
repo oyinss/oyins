@@ -305,6 +305,8 @@ export function showContextMenuFallback<T extends string>(
   source?: ContextMenuSource,
   m: M = mSource,
   minWidth?: number,
+  /** Leaves the keyboard with the focused element, for a menu the user did not ask to open. */
+  keepFocus = false,
 ): Promise<T | null> {
   dismissContextMenu();
   return new Promise<T | null>((resolve) => {
@@ -371,6 +373,14 @@ export function showContextMenuFallback<T extends string>(
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (keepFocus) {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+        cleanup(null, false);
+        return;
+      }
       if (
         event.defaultPrevented ||
         event.isComposing ||
@@ -656,7 +666,7 @@ export function showContextMenuFallback<T extends string>(
             }
           };
           const activateHover = () => {
-            button.focus({ preventScroll: true });
+            if (!keepFocus) button.focus({ preventScroll: true });
             isHovered = true;
             updateHighlight();
             if (hasChildren) {
@@ -668,7 +678,7 @@ export function showContextMenuFallback<T extends string>(
           // Not mouseenter: Chromium also sends that when a menu opens under a still pointer, and
           // taking focus then would let Enter run an item the user never chose.
           button.addEventListener("mousemove", () => {
-            if (isHovered && isFocused) return;
+            if (isHovered && (isFocused || keepFocus)) return;
             const guard = safePolygonByLevel[level];
             if (guard) {
               if (guard.trigger === button) {
@@ -786,7 +796,7 @@ export function showContextMenuFallback<T extends string>(
       // Like a native menu, take thumb Back/Forward presses instead of letting Chromium
       // run the app router's history underneath.
       const swallowThumbButton = (event: MouseEvent) => {
-        if (event.button === 3 || event.button === 4) event.preventDefault();
+        if (keepFocus || event.button === 3 || event.button === 4) event.preventDefault();
       };
       menu.addEventListener("mousedown", swallowThumbButton);
       menu.addEventListener("mouseup", swallowThumbButton);
@@ -827,7 +837,7 @@ export function showContextMenuFallback<T extends string>(
     const firstAction = openedFromKeyboard
       ? menuStack[0]?.querySelector<HTMLButtonElement>("button:not(:disabled)")
       : null;
-    (firstAction ?? menuStack[0])?.focus({ preventScroll: true });
+    if (!keepFocus) (firstAction ?? menuStack[0])?.focus({ preventScroll: true });
     ownerDocument.addEventListener("focusin", onFocusIn);
     view.addEventListener("blur", onWindowBlur);
 

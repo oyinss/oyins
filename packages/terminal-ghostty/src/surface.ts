@@ -680,6 +680,8 @@ export interface GhosttyTerminalSurfaceOptions {
   readonly onReply: (data: string) => void;
   readonly onResize: (cols: number, rows: number) => void;
   readonly onSelectionChange: () => void;
+  /** The user finished selecting text with the pointer, or a program copied what they dragged. */
+  readonly onSelectionEnd?: (point: { readonly clientX: number; readonly clientY: number }) => void;
   readonly beforeKey: (event: KeyboardEvent) => boolean;
   readonly onLinkActivate: (text: string, event: MouseEvent) => void;
   readonly canActivateLink?: (text: string) => boolean;
@@ -766,6 +768,8 @@ export class GhosttyTerminalSurface {
   private programSelection = "";
   private programSelectionOutput: string | null = null;
   private programSelectionDeadline = 0;
+  private programSelectionPoint: { clientX: number; clientY: number } | null = null;
+  private selectionEndTimer: number | null = null;
   private mouseReportingButton: number | null = null;
   private linkActivationPointerId: number | null = null;
   private linkActivationLink: TerminalLinkWithRange | null = null;
@@ -1044,6 +1048,9 @@ export class GhosttyTerminalSurface {
     ) {
       this.programSelection = text ?? "";
       this.programSelectionOutput = null;
+      if (this.programSelection !== "" && this.programSelectionPoint) {
+        this.options.onSelectionEnd?.(this.programSelectionPoint);
+      }
       return;
     }
     this.programSelectionOutput = output;
@@ -1431,6 +1438,7 @@ export class GhosttyTerminalSurface {
     if (this.disposed) return;
     this.disposed = true;
     this.clearHoveredLink();
+    this.cancelSelectionEnd();
     this.stopObservingResize();
     this.stopObservingI18n();
     this.mount.ownerDocument.fonts.removeEventListener("loadingdone", this.onFontsLoaded);
@@ -1894,6 +1902,7 @@ export class GhosttyTerminalSurface {
       return;
     }
     this.focus();
+    this.cancelSelectionEnd();
     if (event.button === 0) this.clearProgramSelection();
     if (shouldReportTerminalPress(this.core.isMouseTracking(), event, event.button)) {
       const button = ghosttyMouseButton(event.button);
@@ -2275,6 +2284,7 @@ export class GhosttyTerminalSurface {
       if (event.button === 0 && event.type !== "pointercancel") {
         this.programSelectionOutput = "";
         this.programSelectionDeadline = performance.now() + PROGRAM_SELECTION_WAIT_MS;
+        this.programSelectionPoint = { clientX: event.clientX, clientY: event.clientY };
       }
       this.sendMouse("release", this.mouseReportingButton, event);
       this.mouseReportingPointerId = null;
@@ -2302,7 +2312,27 @@ export class GhosttyTerminalSurface {
       this.clearSelection();
     }
     this.options.onSelectionChange();
+    if (event.type !== "pointercancel" && this.hasSelection()) this.reportSelectionEnd(event);
   };
+
+  private reportSelectionEnd(event: PointerEvent): void {
+    const point = { clientX: event.clientX, clientY: event.clientY };
+    // A double-click can still become a triple-click, which the report must not get in the way of.
+    if (this.selectionMoved) {
+      this.options.onSelectionEnd?.(point);
+      return;
+    }
+    this.selectionEndTimer = window.setTimeout(() => {
+      this.selectionEndTimer = null;
+      if (this.hasSelection()) this.options.onSelectionEnd?.(point);
+    }, this.host.selectionMultiClickIntervalMs);
+  }
+
+  private cancelSelectionEnd(): void {
+    if (this.selectionEndTimer === null) return;
+    window.clearTimeout(this.selectionEndTimer);
+    this.selectionEndTimer = null;
+  }
 
   private readonly onWheel = (event: WheelEvent) => {
     if (event.deltaY === 0) return;

@@ -1,4 +1,4 @@
-import { showContextMenuFallback } from "~/contextMenuFallback";
+import { dismissContextMenu, showContextMenuFallback } from "~/contextMenuFallback";
 import type { ExecutionProfile } from "@t3tools/contracts/settings";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { contextMenuSourceOf } from "../contextMenuSource";
@@ -826,7 +826,10 @@ function TerminalSessionViewport({
         onReply: (data) =>
           void sendTerminalInput(data, readMessages()(msg("Terminal write failed")), "reply"),
         onResize: (cols, rows) => void resizeTerminal(cols, rows),
-        onSelectionChange: () => {},
+        onSelectionChange: () => handleSelectionChange(),
+        onSelectionEnd: (point) => {
+          if (terminalRef.current) void showSelectionMenu(point);
+        },
         beforeKey: (event) => handleBeforeKey(event),
         onLinkActivate: (text, event) => handleLinkActivate(text, event),
         canActivateLink: (text) => canActivateTerminalLink(text),
@@ -1016,6 +1019,38 @@ function TerminalSessionViewport({
           return;
         }
         focusIfCurrent(requestId);
+      };
+
+      let selectionMenuRequestId: number | null = null;
+      const handleSelectionChange = () => {
+        if (selectionMenuRequestId !== null && readSelectionAction() === null)
+          dismissContextMenu(false);
+      };
+
+      const showSelectionMenu = async (point: { clientX: number; clientY: number }) => {
+        clearSelectionAction();
+        const selectionAction = readSelectionAction();
+        if (selectionAction === null) return;
+        const requestId = selectionActionRequestIdRef.current;
+        const menu = showContextMenuFallback(
+          terminalSelectionMenuItems(readMessages(), { canAddToChat: canAddSelectionToChat() }),
+          // Clear of the pointer, so the next click still reaches the terminal.
+          { x: point.clientX + 8, y: point.clientY + 8 },
+          "mouse",
+          readMessages(),
+          undefined,
+          // The user only selected text: typing and copy shortcuts still belong to the terminal.
+          true,
+        );
+        selectionMenuRequestId = requestId;
+        const clicked = await menu;
+        if (selectionMenuRequestId === requestId) selectionMenuRequestId = null;
+        if (requestId !== selectionActionRequestIdRef.current) return;
+        if (clicked === "add-to-chat" && canAddSelectionToChat()) {
+          addSelectionToChat(selectionAction.clipboardText);
+        } else if (clicked === "copy") {
+          await copySelection(selectionAction.clipboardText, requestId);
+        }
       };
 
       const showTerminalContextMenu = async (event: MouseEvent) => {
