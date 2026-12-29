@@ -170,7 +170,7 @@ describe("SidebarUpdatePill update everything", () => {
 });
 
 describe("SidebarUpdatePill install", () => {
-  it("moves the release notes into the install dialog when a screen reader opens it", async () => {
+  it("replaces the restart card with the install dialog when a screen reader opens it", async () => {
     using _bridge = stubGlobal("desktopBridge", { getLocalEnvironmentBootstraps: () => [] });
     setup({
       ...nightlyUpdate([
@@ -188,7 +188,9 @@ describe("SidebarUpdatePill install", () => {
     // Already loaded in the running app, where the dialog takes focus right after the press.
     await getMessages();
     await userEvent.tab();
-    await expect.element(page.getByText("Faster sidebar scrolling.")).toBeVisible();
+    const card = page.getByText("Restart to finish updating");
+    await expect.element(card).toBeVisible();
+    await expect.element(page.getByText("Faster sidebar scrolling.")).not.toBeInTheDocument();
 
     // Screen readers turn Enter into a whole pointer press. Base UI ignores focus moves until its
     // 0 ms pointerdown timer fires, and in the app the dialog takes focus before that.
@@ -204,15 +206,8 @@ describe("SidebarUpdatePill install", () => {
     button.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
 
     await expect.element(page.getByRole("button", { name: "Confirm" })).toHaveFocus();
-    const notes = page.getByText("Faster sidebar scrolling.");
-    await expect
-      .element(
-        page
-          .getByRole("region", { name: "Update release notes" })
-          .getByText("Faster sidebar scrolling."),
-      )
-      .toBeVisible();
-    await expect.element(notes).toHaveLength(1);
+    await expect.element(card).not.toBeInTheDocument();
+    await expect.element(page.getByText("Faster sidebar scrolling.")).not.toBeInTheDocument();
   });
 });
 

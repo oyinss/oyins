@@ -28,6 +28,7 @@ import {
   getDesktopUpdateIdleTooltip,
   getDesktopUpdateInstallConfirmationMessage,
   installDesktopUpdate,
+  isDesktopUpdateAwaitingRestart,
   isDesktopUpdateButtonDisabled,
   manualUpdateGuidance,
   resolveDesktopUpdateButtonAction,
@@ -221,7 +222,7 @@ export async function confirmAndInstallLocalUpdate(
       {
         initialFocus: "confirm",
         details:
-          state.releaseNotes.length > 0 ? (
+          state.releaseNotes.length > 0 && !isDesktopUpdateAwaitingRestart(state) ? (
             <section aria-label={m(msg("Update release notes"))} className="border-t pt-3">
               <SidebarUpdateReleaseNotes embedded shell={bridge} state={state} />
             </section>
@@ -525,7 +526,10 @@ function SidebarUpdateControl() {
         ...(everything.uncheckedProvidersNote === null ? [] : [everything.uncheckedProvidersNote]),
       ]}
       releaseNotes={
-        localUpdateVersion !== null && state && state.releaseNotes.length > 0 ? (
+        localUpdateVersion !== null &&
+        state &&
+        state.releaseNotes.length > 0 &&
+        !isDesktopUpdateAwaitingRestart(state) ? (
           <SidebarUpdateReleaseNotes embedded shell={window.desktopBridge} state={state} />
         ) : null
       }

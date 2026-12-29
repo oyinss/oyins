@@ -240,16 +240,25 @@ export function getDesktopUpdateButtonTooltip(
 }
 
 /** The hover card prints the version on its own line, so the plain titles leave it out. */
+export function isDesktopUpdateAwaitingRestart(state: DesktopUpdateState): boolean {
+  return (
+    state.status === "downloaded" &&
+    state.errorContext === null &&
+    state.notAppliedVersion !== getDesktopUpdateDownloadedVersion(state)
+  );
+}
+
 export function getDesktopUpdateCardTitle(
   state: DesktopUpdateState,
   resolve: MessageResolver = mSource,
 ): string {
+  if (isDesktopUpdateAwaitingRestart(state)) return resolve(msg("Restart to finish updating"));
   if (
+    state.status === "available" &&
     state.errorContext === null &&
     state.notAppliedVersion !== getDesktopUpdateDownloadedVersion(state)
   ) {
-    if (state.status === "available") return resolve(msg("Update ready to download"));
-    if (state.status === "downloaded") return resolve(msg("Update ready to install"));
+    return resolve(msg("Update ready to download"));
   }
   return getDesktopUpdateButtonTooltip(state, resolve);
 }
@@ -261,13 +270,13 @@ export function getDesktopUpdateInstallConfirmationMessage(
   const version = state.downloadedVersion ?? state.availableVersion;
   return version
     ? resolve(
-        msg`Install update ${{ version }} and restart T3 Code?
+        msg`Restart T3 Code to finish updating to ${{ version }}?
 
 Any running tasks will be interrupted. Make sure you're ready before continuing.`,
       )
     : resolve(
         msg(
-          "Install update and restart T3 Code?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing.",
+          "Restart T3 Code to finish updating?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing.",
         ),
       );
 }

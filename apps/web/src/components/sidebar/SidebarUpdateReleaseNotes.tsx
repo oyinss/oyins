@@ -17,6 +17,7 @@ import {
   getDesktopUpdateDownloadedVersion,
   getDesktopUpdateReleaseHistoryUrl,
   getDesktopUpdateReleaseUrl,
+  isDesktopUpdateAwaitingRestart,
   parseCommitReleaseNotes,
 } from "../desktopUpdate.logic";
 import type { MessageResolver } from "../../i18n/messages";
@@ -153,6 +154,20 @@ export function SidebarUpdateReleaseNotes({
   const releasedAt = state.releaseNotes.find(
     (releaseNote) => releaseNote.version === version,
   )?.releasedAt;
+
+  if (isDesktopUpdateAwaitingRestart(state)) {
+    return (
+      <div className="flex items-center gap-2.5 p-1 text-left">
+        <UpdateStatusTile state={state} />
+        <div className="min-w-0">
+          <div className="text-sm leading-5 font-medium">{getDesktopUpdateCardTitle(state, m)}</div>
+          <div className="text-xs leading-4 text-muted-foreground">
+            <T>The update is done. Click to restart.</T>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
