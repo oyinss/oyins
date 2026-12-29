@@ -273,6 +273,8 @@ export interface DesktopUpdateState {
 export interface DesktopUpdateReleaseNote {
   version: string;
   items: ReadonlyArray<string>;
+  /** ISO times matching `items` by index, when each item is one commit. */
+  itemDates?: ReadonlyArray<string>;
   totalItems: number;
   /** ISO time from the update feed for the offered version, else `YYYY-MM-DD` from a prerelease version. */
   releasedAt?: string;
@@ -286,6 +288,7 @@ export interface DesktopUpdateReleaseNote {
 export const DesktopUpdateReleaseNoteSchema = Schema.Struct({
   version: Schema.String,
   items: Schema.Array(Schema.String),
+  itemDates: Schema.optionalKey(Schema.Array(Schema.String)),
   totalItems: Schema.Number,
   releasedAt: Schema.optionalKey(Schema.String),
   intro: Schema.optionalKey(Schema.String),

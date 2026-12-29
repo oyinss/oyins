@@ -62,7 +62,9 @@ function CommitReleaseNoteRow({
   readonly note: CommitReleaseNote;
   readonly shell: DesktopUpdateShell | undefined;
 }) {
+  const m = useMessages();
   const { Icon, className } = COMMIT_KIND_ICONS[note.kind];
+  const age = note.addedAt ? formatRelativeTimeLabel(note.addedAt, m) : null;
   return (
     <li className="flex gap-2.5">
       <span
@@ -73,7 +75,7 @@ function CommitReleaseNoteRow({
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-xs leading-4.5 wrap-break-word text-popover-foreground">{note.text}</p>
-        {note.area || note.pullRequest ? (
+        {note.area || note.pullRequest || age ? (
           <div className="flex items-center gap-1.5 text-xs leading-4.5 text-muted-foreground">
             {note.area ? <span>{note.area}</span> : null}
             {note.area && note.pullRequest ? <span aria-hidden>·</span> : null}
@@ -82,6 +84,8 @@ function CommitReleaseNoteRow({
                 {`#${note.pullRequest.number}`}
               </ReleaseLink>
             ) : null}
+            {age && (note.area || note.pullRequest) ? <span aria-hidden>·</span> : null}
+            {age ? <span>{age}</span> : null}
           </div>
         ) : null}
       </div>
@@ -214,7 +218,7 @@ export function SidebarUpdateReleaseNotes({
                   },
                 )}`);
 
-          const commitNotes = parseCommitReleaseNotes(releaseNote.items);
+          const commitNotes = parseCommitReleaseNotes(releaseNote.items, releaseNote.itemDates);
           const generated = releaseNote.stats !== undefined || releaseNote.intro !== undefined;
           return (
             <section className={index > 0 ? "mt-4" : undefined} key={releaseNote.version}>

@@ -106,25 +106,36 @@ describe("desktop update button state", () => {
 describe("parseCommitReleaseNotes", () => {
   it("splits commit subjects into kind, area, text and pull request, features first", () => {
     expect(
-      parseCommitReleaseNotes([
-        "fix(web): ignore shortcuts (while open) (#12)",
-        "ci: cache installs",
-        "feat(mobile-nitro)!: add widgets (#13)",
-      ]),
+      parseCommitReleaseNotes(
+        [
+          "fix(web): ignore shortcuts (while open) (#12)",
+          "ci: cache installs",
+          "feat(mobile-nitro)!: add widgets (#13)",
+        ],
+        ["2026-12-29T10:00:00Z", "2026-12-29T09:00:00Z", "2026-12-29T08:00:00Z"],
+      ),
     ).toEqual([
       {
         kind: "feature",
         area: "Mobile nitro",
         text: "Add widgets",
         pullRequest: { number: "13", url: "https://github.com/pingdotgg/t3code/pull/13" },
+        addedAt: "2026-12-29T08:00:00Z",
       },
       {
         kind: "fix",
         area: "Web",
         text: "Ignore shortcuts (while open)",
         pullRequest: { number: "12", url: "https://github.com/pingdotgg/t3code/pull/12" },
+        addedAt: "2026-12-29T10:00:00Z",
       },
-      { kind: "other", area: null, text: "Cache installs", pullRequest: null },
+      {
+        kind: "other",
+        area: null,
+        text: "Cache installs",
+        pullRequest: null,
+        addedAt: "2026-12-29T09:00:00Z",
+      },
     ]);
   });
 

@@ -115,15 +115,27 @@ const make = Effect.gen(function* () {
   // never offered a release that exists only here.
   const offer = Effect.fn("PersonalUpdates.offer")(function* (from: string, to: string) {
     const upstream = yield* gitText("merge-base", to, "upstream/main");
-    const subjects = (yield* gitText("log", "--no-merges", "--format=%s", `${from}..${to}`))
+    const commits = (yield* gitText("log", "--no-merges", "--format=%cI %s", `${from}..${to}`))
       .split("\n")
-      .filter((subject) => subject !== "");
+      .filter((line) => line !== "")
+      .map((line) => {
+        const space = line.indexOf(" ");
+        return { date: line.slice(0, space), subject: line.slice(space + 1) };
+      });
+    const shown = commits.slice(0, RELEASE_NOTE_LIMIT);
     const version = `${environment.appVersion}+${upstream.slice(0, 9)}`;
     const notes: ReadonlyArray<DesktopUpdateReleaseNote> =
-      subjects.length === 0
+      commits.length === 0
         ? []
-        : [{ version, items: subjects.slice(0, RELEASE_NOTE_LIMIT), totalItems: subjects.length }];
-    return { version, notes, count: subjects.length };
+        : [
+            {
+              version,
+              items: shown.map((commit) => commit.subject),
+              itemDates: shown.map((commit) => commit.date),
+              totalItems: commits.length,
+            },
+          ];
+    return { version, notes, count: commits.length };
   });
 
   /** A finished build this process is not running, whoever started it. */
