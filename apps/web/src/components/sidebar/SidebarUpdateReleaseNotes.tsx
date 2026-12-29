@@ -1,12 +1,23 @@
 import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts/ipc";
 import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
-import { ExternalLinkIcon } from "lucide-react";
+import {
+  DownloadIcon,
+  ExternalLinkIcon,
+  GitCommitHorizontalIcon,
+  RotateCwIcon,
+  PlusIcon,
+  TriangleAlertIcon,
+  WrenchIcon,
+  ZapIcon,
+} from "lucide-react";
 
 import {
+  type CommitReleaseNote,
   getDesktopUpdateCardTitle,
   getDesktopUpdateDownloadedVersion,
   getDesktopUpdateReleaseHistoryUrl,
   getDesktopUpdateReleaseUrl,
+  parseCommitReleaseNotes,
 } from "../desktopUpdate.logic";
 import type { MessageResolver } from "../../i18n/messages";
 import { cn } from "../../lib/utils";
@@ -36,18 +47,84 @@ function formatReleaseAge(releasedAt: string, resolve: MessageResolver): string 
   return days <= 0 ? resolve(msg("today")) : resolve(msg`${{ days }}d ago`);
 }
 
+const COMMIT_KIND_ICONS = {
+  feature: { Icon: PlusIcon, className: "bg-primary/15 text-primary" },
+  fix: { Icon: WrenchIcon, className: "bg-success/15 text-success-foreground" },
+  performance: { Icon: ZapIcon, className: "bg-warning/15 text-warning-foreground" },
+  other: { Icon: GitCommitHorizontalIcon, className: "bg-foreground/8 text-muted-foreground" },
+} as const;
+
+function CommitReleaseNoteRow({
+  note,
+  shell,
+}: {
+  readonly note: CommitReleaseNote;
+  readonly shell: DesktopUpdateShell | undefined;
+}) {
+  const { Icon, className } = COMMIT_KIND_ICONS[note.kind];
+  return (
+    <li className="flex gap-2.5">
+      <span
+        aria-hidden
+        className={cn("mt-0.5 grid size-6 shrink-0 place-items-center rounded-md", className)}
+      >
+        <Icon className="size-3.5" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs leading-4.5 wrap-break-word text-popover-foreground">{note.text}</p>
+        {note.area || note.pullRequest ? (
+          <div className="flex items-center gap-1.5 text-xs leading-4.5 text-muted-foreground">
+            {note.area ? <span>{note.area}</span> : null}
+            {note.area && note.pullRequest ? <span aria-hidden>·</span> : null}
+            {note.pullRequest ? (
+              <ReleaseLink inline releaseUrl={note.pullRequest.url} shell={shell}>
+                {`#${note.pullRequest.number}`}
+              </ReleaseLink>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    </li>
+  );
+}
+
+function UpdateStatusTile({ state }: { readonly state: DesktopUpdateState }) {
+  const failed = state.errorContext !== null;
+  const Icon = failed
+    ? TriangleAlertIcon
+    : state.status === "downloaded"
+      ? RotateCwIcon
+      : DownloadIcon;
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "grid size-9 shrink-0 place-items-center rounded-lg",
+        failed ? "bg-warning/15 text-warning-foreground" : "bg-primary/15 text-primary",
+      )}
+    >
+      <Icon className="size-4.5" />
+    </span>
+  );
+}
+
 function ReleaseLink({
   children,
+  inline = false,
   releaseUrl,
   shell,
 }: {
   readonly children: string;
+  readonly inline?: boolean;
   readonly releaseUrl: string;
   readonly shell: DesktopUpdateShell | undefined;
 }) {
   return (
     <a
-      className="mt-1 inline-flex items-center gap-1 rounded-sm text-xs leading-5 text-muted-foreground underline-offset-2 outline-none transition-colors hover:text-foreground hover:underline focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      className={cn(
+        "inline-flex items-center gap-1 rounded-sm text-xs text-muted-foreground underline-offset-2 outline-none transition-colors hover:text-foreground hover:underline focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+        inline ? "leading-4.5" : "mt-1 leading-5",
+      )}
       href={releaseUrl}
       onClick={(event) => {
         event.preventDefault();
@@ -55,7 +132,7 @@ function ReleaseLink({
       }}
     >
       {children}
-      <ExternalLinkIcon aria-hidden className="size-3 shrink-0" strokeWidth={2} />
+      {inline ? null : <ExternalLinkIcon aria-hidden className="size-3 shrink-0" strokeWidth={2} />}
     </a>
   );
 }
@@ -85,13 +162,21 @@ export function SidebarUpdateReleaseNotes({
           "max-h-[calc(var(--available-height)-0.5rem)] w-fit max-w-[min(24rem,calc(100vw-2rem))]",
       )}
     >
-      <div className={cn("shrink-0", !embedded && "px-1")}>
-        <div className="text-sm leading-5 font-medium">{getDesktopUpdateCardTitle(state, m)}</div>
-        {version ? (
-          <div className="mt-0.5 text-xs leading-4 text-muted-foreground">
-            {releasedAt ? `${version} · ${formatReleaseAge(releasedAt, m)}` : version}
-          </div>
-        ) : null}
+      <div
+        className={cn(
+          "flex shrink-0 items-center gap-2.5 border-b border-border/60 pb-2.5",
+          !embedded && "px-1 pt-1",
+        )}
+      >
+        <UpdateStatusTile state={state} />
+        <div className="min-w-0">
+          <div className="text-sm leading-5 font-medium">{getDesktopUpdateCardTitle(state, m)}</div>
+          {version ? (
+            <div className="text-xs leading-4 text-muted-foreground">
+              {releasedAt ? `${version} · ${formatReleaseAge(releasedAt, m)}` : version}
+            </div>
+          ) : null}
+        </div>
       </div>
       <div
         className={cn(
@@ -114,6 +199,7 @@ export function SidebarUpdateReleaseNotes({
                   },
                 )}`);
 
+          const commitNotes = parseCommitReleaseNotes(releaseNote.items);
           const generated = releaseNote.stats !== undefined || releaseNote.intro !== undefined;
           return (
             <section className={index > 0 ? "mt-4" : undefined} key={releaseNote.version}>
@@ -140,6 +226,13 @@ export function SidebarUpdateReleaseNotes({
                 <p className="break-words text-xs leading-5 text-popover-foreground">
                   {releaseNote.intro}
                 </p>
+              ) : commitNotes ? (
+                <ul className="space-y-2.5">
+                  {commitNotes.map((note, noteIndex) => (
+                    // oxlint-disable-next-line react/no-array-index-key -- the list never changes order, and two commits can share a subject
+                    <CommitReleaseNoteRow key={noteIndex} note={note} shell={shell} />
+                  ))}
+                </ul>
               ) : releaseNote.items.length > 0 ? (
                 <ul className="space-y-1.5 pl-4 text-xs leading-5 text-popover-foreground/90">
                   {keyReleaseNoteItems(releaseNote.items).map(({ item, key }) => {
@@ -162,9 +255,11 @@ export function SidebarUpdateReleaseNotes({
                 <p className="mt-2 text-xs leading-5 font-semibold">{releaseNote.footer}</p>
               )}
               {releaseUrl && (
-                <ReleaseLink releaseUrl={releaseUrl} shell={shell}>
-                  {linkLabel}
-                </ReleaseLink>
+                <div className={commitNotes ? "mt-2" : undefined}>
+                  <ReleaseLink releaseUrl={releaseUrl} shell={shell}>
+                    {linkLabel}
+                  </ReleaseLink>
+                </div>
               )}
             </section>
           );

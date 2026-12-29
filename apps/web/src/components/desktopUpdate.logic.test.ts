@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import type { DesktopUpdateState } from "@t3tools/contracts/ipc";
 
 import {
+  parseCommitReleaseNotes,
   getDesktopUpdateButtonTooltip,
   getDesktopUpdateActionError,
   installDesktopUpdate,
@@ -99,5 +100,36 @@ describe("desktop update button state", () => {
       downloadedVersion: "1.1.0",
     };
     expect(resolveDesktopUpdateButtonAction(state)).toBe("download");
+  });
+});
+
+describe("parseCommitReleaseNotes", () => {
+  it("splits commit subjects into kind, area, text and pull request, features first", () => {
+    expect(
+      parseCommitReleaseNotes([
+        "fix(web): ignore shortcuts (while open) (#12)",
+        "ci: cache installs",
+        "feat(mobile-nitro)!: add widgets (#13)",
+      ]),
+    ).toEqual([
+      {
+        kind: "feature",
+        area: "Mobile nitro",
+        text: "Add widgets",
+        pullRequest: { number: "13", url: "https://github.com/pingdotgg/t3code/pull/13" },
+      },
+      {
+        kind: "fix",
+        area: "Web",
+        text: "Ignore shortcuts (while open)",
+        pullRequest: { number: "12", url: "https://github.com/pingdotgg/t3code/pull/12" },
+      },
+      { kind: "other", area: null, text: "Cache installs", pullRequest: null },
+    ]);
+  });
+
+  it("leaves written release notes alone", () => {
+    expect(parseCommitReleaseNotes(["**Faster** startup", "fix(web): a bug (#1)"])).toBeNull();
+    expect(parseCommitReleaseNotes([])).toBeNull();
   });
 });

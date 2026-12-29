@@ -48,6 +48,48 @@ export function getDesktopUpdateReleaseUrl(
   return `${desktopReleaseRepositoryUrl(repository)}/tag/v${encodeURIComponent(normalizedVersion)}`;
 }
 
+export interface CommitReleaseNote {
+  readonly kind: "feature" | "fix" | "performance" | "other";
+  readonly area: string | null;
+  readonly text: string;
+  readonly pullRequest: { readonly number: string; readonly url: string } | null;
+}
+
+const COMMIT_KIND_ORDER = ["feature", "fix", "performance", "other"] as const;
+
+function parseCommitReleaseNote(subject: string): CommitReleaseNote | null {
+  const match = /^([a-z]+)(?:\(([^)]+)\))?!?: (.+?)(?: \(#(\d+)\))?$/u.exec(subject.trim());
+  const [, type, scope, text, number] = match ?? [];
+  if (!type || !text) return null;
+  const area = scope?.replaceAll("-", " ");
+  return {
+    kind:
+      type === "feat"
+        ? "feature"
+        : type === "fix"
+          ? "fix"
+          : type === "perf"
+            ? "performance"
+            : "other",
+    area: area ? area.charAt(0).toUpperCase() + area.slice(1) : null,
+    text: text.charAt(0).toUpperCase() + text.slice(1),
+    pullRequest: number
+      ? { number, url: `https://github.com/${DEFAULT_DESKTOP_RELEASE_REPOSITORY}/pull/${number}` }
+      : null,
+  };
+}
+
+/** Notes made only of commit subjects, new features first. Null for written release notes. */
+export function parseCommitReleaseNotes(
+  items: ReadonlyArray<string>,
+): ReadonlyArray<CommitReleaseNote> | null {
+  const notes = items.map(parseCommitReleaseNote).filter((note) => note !== null);
+  if (notes.length === 0 || notes.length < items.length) return null;
+  return notes.toSorted(
+    (a, b) => COMMIT_KIND_ORDER.indexOf(a.kind) - COMMIT_KIND_ORDER.indexOf(b.kind),
+  );
+}
+
 export function getDesktopUpdateReleaseHistoryUrl(
   repository: string | undefined = import.meta.env.T3CODE_DESKTOP_UPDATE_REPOSITORY,
 ): string {
