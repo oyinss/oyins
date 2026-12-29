@@ -518,7 +518,7 @@ export function ComposerPickerFooter(props: {
   onRuntimeModeChange: (mode: RuntimeMode) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-2 border-t border-border/70 bg-muted/40 px-3 py-2.5">
+    <div className="flex flex-wrap items-center gap-2 border-t border-border/70 px-3 py-2.5">
       {props.traits ? <FooterOptions traits={props.traits} /> : null}
       {props.traits ? <SpeedControl traits={props.traits} /> : null}
       {props.traits ? <UltracodeControl traits={props.traits} /> : null}

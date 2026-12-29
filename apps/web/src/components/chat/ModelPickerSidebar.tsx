@@ -115,7 +115,7 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
             ? "var(--muted)"
             : props.selected
               ? "var(--background)"
-              : "color-mix(in oklab, var(--muted) 30%, transparent)"
+              : "var(--popover)"
         }
       />
     </Toolbar.Button>
@@ -162,7 +162,7 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
 
   return (
     <Toolbar.Root
-      className="flex w-11 shrink-0 flex-col overflow-hidden bg-muted/30"
+      className="flex w-11 shrink-0 flex-col overflow-hidden"
       data-model-picker-sidebar="true"
       aria-label={m(msg("Providers"))}
       orientation="vertical"
