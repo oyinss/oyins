@@ -97,7 +97,6 @@ function Picker() {
         instanceEntries={entries}
         keybindings={keybindings}
         modelOptionsByInstance={modelOptions}
-        triggerAriaLabel="Choose model"
         footer={<div data-testid="picker-footer">Footer</div>}
         onInstanceModelChange={(nextInstance, selected) => {
           setInstanceId(nextInstance);
