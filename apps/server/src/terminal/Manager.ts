@@ -379,6 +379,8 @@ interface TerminalSessionState {
   inputCount: number;
   cols: number;
   rows: number;
+  /** No client has sized the PTY yet, so `cols` and `rows` are only the spawn defaults. */
+  gridAssumed: boolean;
   process: PtyAdapter.PtyProcess | null;
   shell: string | null;
   unsubscribeData: (() => void) | null;
@@ -395,6 +397,11 @@ interface TerminalSessionState {
 interface TerminalGrid {
   readonly cols: number;
   readonly rows: number;
+}
+
+/** Drawn at the spawn defaults, inherited history rewraps and its prompt redraws miss their row. */
+function reportedGrid(session: TerminalSessionState): Partial<TerminalGrid> {
+  return session.gridAssumed ? {} : { cols: session.cols, rows: session.rows };
 }
 
 /** One client connection attached to a terminal, possibly through several streams. */
@@ -500,8 +507,7 @@ function snapshot(
     updatedAt: session.updatedAt,
     sequence: session.eventSequence,
     sessionGeneration: session.sessionGeneration,
-    cols: session.cols,
-    rows: session.rows,
+    ...reportedGrid(session),
     ...(session.startupError === null ? {} : { error: session.startupError }),
   };
 }
@@ -592,8 +598,7 @@ function snapshotForAttach(
     sequence: session.eventSequence,
     sessionGeneration: session.sessionGeneration,
     incremental: true,
-    cols: session.cols,
-    rows: session.rows,
+    ...reportedGrid(session),
     ...(session.startupError === null ? {} : { error: session.startupError }),
   };
 }
@@ -2938,6 +2943,7 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
     yield* resizePtyProcess(session, process, cols, rows);
     session.cols = cols;
     session.rows = rows;
+    session.gridAssumed = false;
     session.updatedAt = yield* nowIso;
     const eventStamp = advanceEventSequence(session);
     yield* publishEvent({
@@ -4346,6 +4352,7 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
         inputCount: 0,
         cols,
         rows,
+        gridAssumed: input.cols === undefined || input.rows === undefined,
         process: null,
         shell: null,
         unsubscribeData: null,
@@ -5216,6 +5223,9 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
     const viewer =
       viewerId === undefined ? undefined : terminalViewers.get(sessionKey)?.get(viewerId);
     if (viewer) {
+      // A client that happens to fit the defaults has still sized the PTY.
+      const attached = yield* getSession(input.threadId, input.terminalId);
+      if (Option.isSome(attached)) attached.value.gridAssumed = false;
       viewer.grid = { cols: input.cols, rows: input.rows };
       return yield* applySharedGrid(input.threadId, input.terminalId);
     }

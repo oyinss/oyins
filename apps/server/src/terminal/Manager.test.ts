@@ -780,6 +780,26 @@ it.layer(
     }),
   );
 
+  // Drawing the spawn defaults rewraps saved prompt redraws, which then pile up on restart.
+  it.effect("reports no PTY size until a client has set one", () =>
+    Effect.gen(function* () {
+      const { manager } = yield* createManager();
+      const unsized = openInput({ cols: undefined, rows: undefined });
+      const opened = yield* manager.open(unsized);
+      expect([opened.cols, opened.rows]).toEqual([undefined, undefined]);
+
+      const stop = yield* manager.attachStream(unsized, () => Effect.void, undefined, "viewer");
+      yield* Effect.addFinalizer(() => Effect.sync(stop));
+      // The same size as the spawn defaults, so the PTY itself is not resized.
+      yield* manager.resize(
+        { threadId: "thread-1", terminalId: DEFAULT_TERMINAL_ID, cols: 120, rows: 30 },
+        "viewer",
+      );
+      const reopened = yield* manager.open(unsized);
+      expect([reopened.cols, reopened.rows]).toEqual([120, 30]);
+    }),
+  );
+
   // Which client owns the shared PTY size is left open by the issue, so this only asserts
   // that every attached renderer is told the grid the PTY actually has.
   it.effect("tells every attached stream the shared PTY size when attaches disagree", () =>
