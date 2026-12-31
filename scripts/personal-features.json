@@ -1,0 +1,319 @@
+{
+  "features": [
+    {
+      "name": "Thread accounts (Development and Personal)",
+      "needs": [
+        {
+          "file": "apps/server/src/server.ts",
+          "text": "Layer.provideMerge(ExecutionProfile.layer)"
+        },
+        {
+          "file": "apps/server/src/orchestration-v2/ProviderSessionManager.ts",
+          "text": "ExecutionProfile.openSessionAs("
+        },
+        {
+          "file": "apps/server/src/orchestration-v2/ProviderSessionManager.ts",
+          "text": "ExecutionProfile.ensureDevelopmentWorktreeAccess("
+        },
+        {
+          "file": "apps/server/src/process/ProcessLauncher.ts",
+          "text": "executionProfile"
+        },
+        {
+          "file": "packages/contracts/src/settings.ts",
+          "text": "executionProfile: ExecutionProfile.pipe("
+        },
+        {
+          "file": "apps/web/src/components/settings/ProjectDefaultsSettings.tsx",
+          "text": "executionProfile"
+        }
+      ]
+    },
+    {
+      "name": "Terminal accounts",
+      "needs": [
+        {
+          "file": "apps/server/src/ws.ts",
+          "text": "layerTerminalWsRpc(currentSession)"
+        },
+        {
+          "file": "apps/server/src/ws.ts",
+          "text": "terminalProfileOverride(id) && !session.scopes.includes(AuthSettingsWriteScope)"
+        },
+        {
+          "file": "apps/server/src/terminal/Manager.ts",
+          "text": "terminalProfileOverride"
+        },
+        {
+          "file": "apps/web/src/components/ThreadTerminalDrawer.tsx",
+          "text": "<TerminalProfileButton"
+        },
+        {
+          "file": "apps/web/src/components/RightPanelTabs.tsx",
+          "text": "<TerminalProfileItems launch={props.onAddTerminal} />"
+        }
+      ]
+    },
+    {
+      "name": "Terminal keeps its history tidy after a restart",
+      "needs": [
+        {
+          "file": "apps/server/src/terminal/Manager.ts",
+          "text": "...reportedGrid(session)"
+        }
+      ]
+    },
+    {
+      "name": "Terminal selection menu and tmux selections",
+      "needs": [
+        {
+          "file": "apps/web/src/components/ThreadTerminalDrawer.tsx",
+          "text": "onSelectionEnd: (point) =>"
+        },
+        {
+          "file": "apps/web/src/components/ThreadTerminalDrawer.tsx",
+          "text": "getProgramSelection()"
+        },
+        {
+          "file": "packages/terminal-ghostty/src/surface.ts",
+          "text": "function shouldReportTerminalPress("
+        }
+      ]
+    },
+    {
+      "name": "Terminal middle-click paste and tmux mouse",
+      "needs": [
+        {
+          "file": "packages/terminal-ghostty/src/surface.ts",
+          "text": "void this.pasteFromClipboard(() => clipboard.readText().catch(() => \"\"))"
+        }
+      ]
+    },
+    {
+      "name": "Terminal prompt arrow",
+      "needs": [
+        {
+          "file": "packages/terminal-ghostty/src/renderer.ts",
+          "text": "extendArrow"
+        }
+      ]
+    },
+    {
+      "name": "Jump between chat and terminal (Ctrl+Shift+Space)",
+      "needs": [
+        {
+          "file": "packages/shared/src/keybindings.ts",
+          "text": "command: \"composer.focus\""
+        },
+        {
+          "file": "packages/shared/src/keybindings.ts",
+          "text": "command: \"terminal.focus\""
+        },
+        {
+          "file": "packages/shared/src/keybindingMatching.ts",
+          "text": "event.code === \"Space\" && (event.key === \"Unidentified\""
+        },
+        {
+          "file": "apps/web/src/components/ChatView.tsx",
+          "text": "focusActiveDrawerTerminal"
+        }
+      ]
+    },
+    {
+      "name": "Hide the model name (Ctrl+Alt+M)",
+      "needs": [
+        {
+          "file": "packages/shared/src/keybindings.ts",
+          "text": "command: \"composer.toggleModelName\""
+        },
+        {
+          "file": "apps/web/src/components/ChatView.tsx",
+          "text": "\"composer.toggleModelName\":"
+        }
+      ]
+    },
+    {
+      "name": "Model picker: all models, favorites order, scopes",
+      "needs": [
+        {
+          "file": "apps/web/src/components/chat/ModelPickerSidebar.tsx",
+          "text": "data-model-picker-provider=\"all\""
+        },
+        {
+          "file": "apps/web/src/components/chat/ModelListRow.tsx",
+          "text": "onMoveFavorite"
+        },
+        {
+          "file": "apps/web/src/components/chat/ModelPickerContent.tsx",
+          "text": "useModelScopeMenu"
+        },
+        {
+          "file": "apps/web/src/components/chat/ModelPickerContent.tsx",
+          "text": "<ModelSearchInput"
+        },
+        {
+          "file": "apps/web/src/composerDraftStore.ts",
+          "text": "setOpenModelSelections: (targets, pick) =>"
+        }
+      ]
+    },
+    {
+      "name": "Reasoning slider in the composer",
+      "needs": [
+        {
+          "file": "apps/web/src/components/chat/ProviderModelPicker.tsx",
+          "text": "const docked = props.footer !== undefined;"
+        },
+        {
+          "file": "apps/web/src/components/chat/EffortGlyph.tsx",
+          "text": "if (current === null) return { count, filled: 0"
+        }
+      ]
+    },
+    {
+      "name": "Live agent activity in chat",
+      "needs": [
+        {
+          "file": "apps/web/src/components/chat/TimelineWorkGroupRows.tsx",
+          "text": "useActivity(row.entry, failed)"
+        },
+        {
+          "file": "apps/web/src/components/chat/TimelineWorkEntryRow.tsx",
+          "text": "AgentActivity"
+        }
+      ]
+    },
+    {
+      "name": "Search threads only",
+      "needs": [
+        {
+          "file": "packages/contracts/src/keybindings.ts",
+          "text": "\"thread.search\""
+        },
+        {
+          "file": "apps/web/src/components/CommandPalette.tsx",
+          "text": "props.openIntent?.kind === \"threads\""
+        }
+      ]
+    },
+    {
+      "name": "Reopen the last chat and browser tabs",
+      "needs": [
+        {
+          "file": "apps/web/src/appInit.tsx",
+          "text": "trackDesktopThread(router)"
+        },
+        {
+          "file": "apps/web/src/routes/_chat.index.tsx",
+          "text": "takeStartupThread()"
+        },
+        {
+          "file": "apps/web/src/components/ChatView.tsx",
+          "text": "<DesktopTabResume"
+        }
+      ]
+    },
+    {
+      "name": "Wide right panel and chat header titles",
+      "needs": [
+        {
+          "file": "apps/web/src/hooks/usePreviewPanelInlineSize.ts",
+          "text": "Math.floor(containerWidth ?? viewportWidth) - SIBLING_COLUMN_MIN_WIDTH"
+        },
+        {
+          "file": "apps/web/src/components/chat/ChatHeader.tsx",
+          "text": "@container/crumbs"
+        }
+      ]
+    },
+    {
+      "name": "Oyins name and icons",
+      "needs": [
+        {
+          "file": "apps/web/src/components/sidebar/SidebarChrome.tsx",
+          "text": "<OyinsWordmark />"
+        },
+        {
+          "file": "apps/web/src/index.css",
+          "text": "--color-oyins-mark"
+        },
+        {
+          "file": "apps/desktop/src/app/DesktopEarlyElectronStartup.ts",
+          "text": "com.oyinss.Oyins.desktop"
+        }
+      ]
+    },
+    {
+      "name": "Icons on confirm buttons",
+      "needs": [
+        {
+          "file": "apps/web/src/components/ConfirmDialogHost.tsx",
+          "text": "<DialogCheck"
+        }
+      ]
+    },
+    {
+      "name": "Update from inside the app",
+      "needs": [
+        {
+          "file": "apps/desktop/src/main.ts",
+          "text": "process.env.OYINS_PERSONAL === \"1\" ? PersonalUpdates.layer"
+        },
+        {
+          "file": "apps/web/src/components/sidebar/SidebarUpdateReleaseNotes.tsx",
+          "text": "<CommitReleaseNoteRow"
+        },
+        {
+          "file": "apps/web/src/components/sidebar/SidebarUpdateReleaseNotes.tsx",
+          "text": "isDesktopUpdateAwaitingRestart(state)"
+        },
+        {
+          "file": "apps/web/src/routes/__root.tsx",
+          "text": "<UpdateFixToast />"
+        },
+        {
+          "file": "apps/web/src/components/sidebar/SidebarUpdatePill.tsx",
+          "text": "!result.state.needsAgent"
+        },
+        {
+          "file": "packages/contracts/src/ipc.ts",
+          "text": "needsAgent: Schema.optionalKey("
+        }
+      ]
+    },
+    {
+      "name": "Memory spike recorder",
+      "needs": [
+        {
+          "file": "apps/desktop/src/telemetry/DesktopRendererHistory.ts",
+          "text": "MemorySpikeRecorder"
+        }
+      ]
+    },
+    {
+      "name": "Builds on this computer",
+      "needs": [
+        {
+          "file": "scripts/linux-glibc.ts",
+          "text": "T3_PERSONAL_GLIBC_CEILING"
+        },
+        {
+          "file": "AGENTS.md",
+          "text": "## Personal Linux build"
+        }
+      ]
+    }
+  ],
+  "tests": [
+    "apps/web/src/terminal/ghostty/surface.test.ts",
+    "apps/server/src/terminal/Manager.startup.test.ts",
+    "apps/server/src/terminal/Manager.test.ts",
+    "apps/web/src/components/desktopUpdate.logic.test.ts",
+    "apps/web/src/components/chat/EffortGlyph.test.ts",
+    "apps/web/src/composerDraftStore.test.ts",
+    "apps/web/src/providerInstances.test.ts",
+    "apps/web/src/lib/projectScriptTerminal.test.ts",
+    "packages/shared/src/keybindingMatching.test.ts",
+    "packages/client-runtime/src/state/threadWorkflows.test.ts"
+  ]
+}
