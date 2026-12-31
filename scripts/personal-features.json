@@ -244,11 +244,15 @@
       ]
     },
     {
-      "name": "Icons on confirm buttons",
+      "name": "Icons on confirm buttons and thread menus",
       "needs": [
         {
           "file": "apps/web/src/components/ConfirmDialogHost.tsx",
           "text": "<DialogCheck"
+        },
+        {
+          "file": "apps/web/src/components/threadActionMenu.logic.ts",
+          "text": "withThreadMenuIcons(group)"
         }
       ]
     },

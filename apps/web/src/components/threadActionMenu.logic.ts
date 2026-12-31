@@ -5,6 +5,7 @@ import type { SnoozePreset } from "@t3tools/client-runtime/state/thread-settled"
 import { mSource, msg } from "gt-react";
 
 import type { MessageResolver } from "../i18n/messages";
+import { withThreadMenuIcons } from "./threadMenuIcons";
 
 export type ThreadActionMenuId =
   | "find"
@@ -331,7 +332,7 @@ export function joinMenuGroups<T extends string>(
   return groups
     .filter((group) => group.length > 0)
     .flatMap((group, index) =>
-      group.map((item, itemIndex) =>
+      withThreadMenuIcons(group).map((item, itemIndex) =>
         index > 0 && itemIndex === 0 ? { ...item, separatorBefore: true } : item,
       ),
     );
@@ -378,7 +379,7 @@ function newThreadOnBranchItem(branch: string, resolve: MessageResolver) {
   };
 }
 
-/** The sidebar row menu uses text only. Project settings and filters live in the project controls. */
+/** `joinMenuGroups` adds the icons. Project settings and filters live in the project controls. */
 export function buildSidebarThreadMenuItems(
   state: SidebarThreadMenuState,
   resolve: MessageResolver = mSource,
@@ -692,7 +693,7 @@ export function buildThreadActionMenuItems(
     {
       id: "copy-thread",
       label: resolve(msg("Copy link")),
-      icon: "message-square",
+      icon: "link",
       separatorBefore: true,
     },
     {
