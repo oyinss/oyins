@@ -313,6 +313,7 @@
     "apps/server/src/terminal/Manager.startup.test.ts",
     "apps/server/src/terminal/Manager.test.ts",
     "apps/web/src/components/desktopUpdate.logic.test.ts",
+    "apps/web/src/components/preview/DesktopTabResume.logic.test.ts",
     "apps/web/src/components/chat/EffortGlyph.test.ts",
     "apps/web/src/composerDraftStore.test.ts",
     "apps/web/src/providerInstances.test.ts",

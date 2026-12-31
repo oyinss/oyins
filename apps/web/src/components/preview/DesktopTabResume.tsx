@@ -1,128 +1,68 @@
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { DEFAULT_BROWSER_PROFILE_ID } from "@t3tools/contracts/browserProfile";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import * as Schema from "effect/Schema";
-import { useEffect, useRef } from "react";
-import {
-  useThreadRecentHistory,
-  BROWSER_HISTORY_MAX_ENTRIES_PER_PROJECT,
-} from "../../browserHistoryStore";
+import { useEffect } from "react";
+
 import { readLocalStorageValue, writeLocalStorageValue } from "../../hooks/useLocalStorage";
 import {
-  previewNavStatus,
-  useThreadPreviewState,
+  readThreadPreviewState,
   setActivePreviewTab,
+  useThreadPreviewState,
 } from "../../previewStateStore";
 import { selectThreadRightPanelState, useRightPanelStore } from "../../rightPanelStore";
 import { previewEnvironment } from "../../state/preview";
 import { useAtomCommand } from "../../state/use-atom-command";
+import { isResumableUrl, SavedTabs, tabsToSave } from "./DesktopTabResume.logic";
 import { openPreviewSession } from "./openPreviewSession";
 
-const Visits = Schema.Array(
-  Schema.Struct({ at: Schema.Number, origin: Schema.String, active: Schema.Boolean }),
-);
-const attempted = new Set<string>();
+/** The server run each thread's tabs were last reopened for; a new run starts with no tabs. */
+const resumedEpochs = new Map<string, string | null>();
+const resumingKeys = new Set<string>();
 
-export function resumableOrigin(raw: string) {
-  const url = URL.parse(raw);
-  if (!url || url.username || url.password || url.search || url.hash) return null;
-  if (
-    url.protocol !== "https:" &&
-    !(url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))
-  )
-    return null;
-  if (
-    /\b(auth|oauth|logout|signout|reset|callback|verify|token|invite|unsubscribe)\b/i.test(
-      url.pathname,
-    )
-  )
-    return null;
-  return url.origin;
+function saveTabs(key: string, ...current: Parameters<typeof tabsToSave>) {
+  const next = tabsToSave(...current);
+  if (JSON.stringify(next) !== JSON.stringify(readLocalStorageValue(key, [], SavedTabs)))
+    writeLocalStorageValue(key, next, [], SavedTabs);
 }
 
+/** Remembers a thread's browser tabs and reopens them the first time it is shown after a restart. */
 export function DesktopTabResume({ threadRef }: { threadRef: ScopedThreadRef }) {
-  const key = "oyins:browser-visits:" + scopedThreadKey(threadRef);
-  const history = useThreadRecentHistory(threadRef, BROWSER_HISTORY_MAX_ENTRIES_PER_PROJECT);
-  const { listLoaded, sessions, desktopByTabId, closingTabIds } = useThreadPreviewState(threadRef);
+  const key = "oyins:browser-tabs:" + scopedThreadKey(threadRef);
+  const preview = useThreadPreviewState(threadRef);
   const panel = useRightPanelStore((state) =>
     selectThreadRightPanelState(state.byThreadKey, threadRef),
   );
   const openPreview = useAtomCommand(previewEnvironment.open);
-  const previous = useRef<string | null>(null);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reconcile saved history references once the server has listed surviving tabs
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- saves tabs to, and reopens them from, localStorage once the server has listed the surviving ones
   useEffect(() => {
-    if (!listLoaded) return;
-    if (!attempted.has(key)) {
-      attempted.add(key);
-      if (Object.keys(sessions).length === 0) {
-        const visits = readLocalStorageValue(key, [], Visits);
-        if (visits.length === 0) return;
-        writeLocalStorageValue(key, [], [], Visits);
-        for (const visit of visits) {
-          const matches = history.filter((entry) => entry.lastVisitedAt === visit.at);
-          const url = matches.length === 1 ? matches[0]?.url : undefined;
-          if (!url || resumableOrigin(url) !== visit.origin) continue;
-          void openPreviewSession({
-            openPreview,
-            threadRef,
-            url,
-            profileId: DEFAULT_BROWSER_PROFILE_ID,
-          }).then((result) => {
-            if (result._tag !== "Success" || !visit.active) return;
+    if (!preview.listLoaded || resumingKeys.has(key)) return;
+    if (!resumedEpochs.has(key) || resumedEpochs.get(key) !== preview.serverEpoch) {
+      resumedEpochs.set(key, preview.serverEpoch);
+      const tabs = readLocalStorageValue(key, [], SavedTabs).filter((tab) =>
+        isResumableUrl(tab.url),
+      );
+      if (Object.keys(preview.sessions).length === 0 && tabs.length > 0) {
+        // Nothing is saved until every tab is back, so quitting midway keeps the full list.
+        resumingKeys.add(key);
+        void (async () => {
+          for (const { active, ...tab } of tabs) {
+            const result = await openPreviewSession({ openPreview, threadRef, ...tab });
+            if (result._tag !== "Success" || !active) continue;
             setActivePreviewTab(threadRef, result.value.tabId);
             useRightPanelStore.getState().openBrowser(threadRef, result.value.tabId);
-          });
-        }
+          }
+        })().finally(() => {
+          resumingKeys.delete(key);
+          saveTabs(
+            key,
+            selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, threadRef),
+            readThreadPreviewState(threadRef),
+          );
+        });
         return;
       }
     }
-    const visits = panel.surfaces.flatMap((surface) => {
-      if (
-        surface.kind !== "preview" ||
-        !surface.resourceId ||
-        closingTabIds.has(surface.resourceId)
-      )
-        return [];
-      const tab = sessions[surface.resourceId];
-      if (
-        !tab ||
-        tab.headless ||
-        tab.automationOwner ||
-        tab.openerTabId ||
-        tab.reveal === false ||
-        tab.profileId !== DEFAULT_BROWSER_PROFILE_ID
-      )
-        return [];
-      const nav = previewNavStatus(tab, desktopByTabId[tab.tabId] ?? null);
-      if (nav._tag !== "Success") return [];
-      const url = nav.url;
-      const origin = resumableOrigin(url);
-      const entry = history.find((item) => item.url === url);
-      return origin && entry
-        ? [
-            {
-              at: entry.lastVisitedAt,
-              origin,
-              active: panel.isOpen && panel.activeSurfaceId === surface.id,
-            },
-          ]
-        : [];
-    });
-    const serialized = JSON.stringify(visits);
-    if (previous.current === serialized) return;
-    previous.current = serialized;
-    writeLocalStorageValue(key, visits, [], Visits);
-  }, [
-    key,
-    history,
-    listLoaded,
-    sessions,
-    desktopByTabId,
-    closingTabIds,
-    panel,
-    threadRef,
-    openPreview,
-  ]);
+    saveTabs(key, panel, preview);
+  }, [key, threadRef, preview, panel, openPreview]);
   return null;
 }
