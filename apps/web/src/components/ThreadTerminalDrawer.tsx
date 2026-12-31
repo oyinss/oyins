@@ -1,4 +1,8 @@
 import { dismissContextMenu, showContextMenuFallback } from "~/contextMenuFallback";
+import {
+  TerminalProfileButton,
+  type TerminalProfileChoices,
+} from "./terminal/TerminalProfileButton";
 import type { ExecutionProfile } from "@t3tools/contracts/settings";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { contextMenuSourceOf } from "../contextMenuSource";
@@ -20,9 +24,6 @@ import {
 import {
   Plus,
   Square,
-  ShieldCheck,
-  UserRound,
-  CornerDownRight,
   SquareSplitHorizontal,
   SquareSplitVertical,
   TerminalSquare,
@@ -1594,7 +1595,7 @@ function FloatingTerminalToolbar({ children }: { children: ReactNode }) {
 }
 
 interface TerminalActionButtonProps {
-  profiles?: { launch: (profile?: ExecutionProfile) => void; split: boolean } | undefined;
+  profiles?: TerminalProfileChoices | undefined;
   onContextMenu?: React.MouseEventHandler<HTMLButtonElement>;
   label: string;
   className: string;
@@ -1612,40 +1613,22 @@ function TerminalActionButton({
   children,
   disabled,
 }: TerminalActionButtonProps) {
-  const gt = useGT();
-  const [open, setOpen] = useState(false);
-  const choices = !disabled && profiles;
-  const select = (profile?: ExecutionProfile) => {
-    setOpen(false);
-    profiles?.launch(profile);
-  };
+  if (profiles && !disabled) {
+    return (
+      <TerminalProfileButton {...{ profiles, onContextMenu, label, className, onClick }}>
+        {children}
+      </TerminalProfileButton>
+    );
+  }
   return (
-    <Popover
-      open={open}
-      onOpenChange={(next, details) => setOpen(next && details.reason !== "trigger-press")}
-    >
+    <Popover>
       <PopoverTrigger
         openOnHover
         render={
           <button
             type="button"
             className={cn(className, disabled && "opacity-64 cursor-not-allowed")}
-            onContextMenu={
-              disabled
-                ? undefined
-                : (event) => {
-                    setOpen(false);
-                    onContextMenu?.(event);
-                  }
-            }
-            onClick={
-              disabled
-                ? undefined
-                : () => {
-                    setOpen(false);
-                    onClick();
-                  }
-            }
+            onClick={disabled ? undefined : onClick}
             aria-label={label}
             aria-disabled={disabled}
           />
@@ -1653,46 +1636,15 @@ function TerminalActionButton({
       >
         {children}
       </PopoverTrigger>
-      {choices ? (
-        <PopoverPopup
-          padding="none"
-          align="end"
-          sideOffset={4}
-          initialFocus={false}
-          finalFocus={false}
-        >
-          <div className="flex min-w-52 flex-col gap-0.5 p-1">
-            <div className="px-2 py-1 text-xs font-medium text-muted-foreground">{label}</div>
-            <Button variant="ghost" size="sm" onClick={() => select()}>
-              <CornerDownRight className="text-muted-foreground" />
-              <span className="flex-1 text-left">
-                {choices.split ? gt`Same as current` : gt`Default`}
-              </span>
-            </Button>
-            <div className="my-0.5 h-px bg-border" />
-            <Button variant="ghost" size="sm" onClick={() => select("development")}>
-              <ShieldCheck className="text-diff-addition" />
-              <span className="flex-1 text-left">{gt`Development`}</span>
-              <code className="text-xs text-muted-foreground">{"ai-dev"}</code>
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => select("personal")}>
-              <UserRound className="text-oyins-mark" />
-              <span className="flex-1 text-left">{gt`Personal`}</span>
-              <code className="text-xs text-muted-foreground">{"oyins"}</code>
-            </Button>
-          </div>
-        </PopoverPopup>
-      ) : (
-        <PopoverPopup
-          tooltipStyle
-          side="bottom"
-          sideOffset={6}
-          align="center"
-          className="pointer-events-none select-none"
-        >
-          {label}
-        </PopoverPopup>
-      )}
+      <PopoverPopup
+        tooltipStyle
+        side="bottom"
+        sideOffset={6}
+        align="center"
+        className="pointer-events-none select-none"
+      >
+        {label}
+      </PopoverPopup>
     </Popover>
   );
 }

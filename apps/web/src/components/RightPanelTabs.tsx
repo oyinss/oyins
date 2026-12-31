@@ -1,4 +1,4 @@
-import { CornerDownRight, ShieldCheck, UserRound } from "lucide-react";
+import { TerminalProfileItems } from "./terminal/TerminalProfileButton";
 import type { ExecutionProfile } from "@t3tools/contracts/settings";
 import { useAtomValue } from "@effect/atom-react";
 import { mSource, msg, T, useGT, useMessages } from "gt-react";
@@ -88,7 +88,6 @@ import {
   MenuItem,
   MenuPopup,
   MenuShortcut,
-  MenuSeparator,
   MenuSub,
   MenuSubPopup,
   MenuSubTrigger,
@@ -358,29 +357,6 @@ function SurfaceMenuItem(props: {
   );
   if (props.available || !props.disabledReason) return item;
   return <DisabledReasonTooltip reason={props.disabledReason} trigger={item} />;
-}
-
-function TerminalProfileItems({ launch }: { launch: (profile?: ExecutionProfile) => void }) {
-  const gt = useGT();
-  return (
-    <>
-      <MenuItem onClick={() => launch()}>
-        <CornerDownRight aria-hidden className="text-muted-foreground" />
-        {gt`Default`}
-      </MenuItem>
-      <MenuSeparator />
-      <MenuItem onClick={() => launch("development")}>
-        <ShieldCheck aria-hidden className="text-diff-addition" />
-        {gt`Development`}
-        <MenuShortcut>{"ai-dev"}</MenuShortcut>
-      </MenuItem>
-      <MenuItem onClick={() => launch("personal")}>
-        <UserRound aria-hidden className="text-oyins-mark" />
-        {gt`Personal`}
-        <MenuShortcut>{"oyins"}</MenuShortcut>
-      </MenuItem>
-    </>
-  );
 }
 
 function RightPanelEmptyState(props: {

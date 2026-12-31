@@ -44,6 +44,7 @@ import {
 import { ChevronRightIcon, MessageCircleIcon, CopyIcon, GlobeIcon } from "lucide-react";
 import { ModelListRow } from "./ModelListRow";
 import { SidebarPointerSensor } from "../Sidebar.pointer";
+import { ModelSearchInput } from "./ModelSearchInput";
 import { ModelPickerSidebar, type ModelPickerFilterId } from "./ModelPickerSidebar";
 import { useProviderWorkspaceSnapshotRefresh } from "./useProviderWorkspaceSnapshotRefresh";
 import { getProviderStatusMessage, hasProviderSetup } from "./ProviderStatusBanner";
@@ -55,13 +56,7 @@ import {
   parseModelPickerModelKey,
 } from "./modelPickerKeys";
 import { rankModelPickerSearch } from "@t3tools/client-runtime/model-search";
-import {
-  Combobox,
-  ComboboxEmpty,
-  ComboboxSearchInput,
-  ComboboxItem,
-  ComboboxListVirtualized,
-} from "../ui/combobox";
+import { Combobox, ComboboxEmpty, ComboboxItem, ComboboxListVirtualized } from "../ui/combobox";
 import { ModelEsque } from "./providerIconUtils";
 import { isCommandPaletteOpen } from "../../commandPaletteBus";
 import { useOwnerWindow } from "../../lib/ownerWindow";
@@ -1203,7 +1198,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                 {gt`Select model`}
               </h2>
             </div>
-            <ComboboxSearchInput
+            <ModelSearchInput
               ref={searchInputRef}
               placeholder={gt`Search models...`}
               value={searchQuery}

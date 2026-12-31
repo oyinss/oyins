@@ -43,7 +43,6 @@ import * as FiberSet from "effect/FiberSet";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
@@ -614,32 +613,7 @@ export const layerWithOptions = (
       const projectService = yield* Effect.serviceOption(ProjectService.ProjectService);
       const executionProfileService = yield* ExecutionProfile.getExecutionProfileService;
       const spawner = yield* Effect.serviceOption(ChildProcessSpawner.ChildProcessSpawner);
-      const runAccessCommand: ExecutionProfile.AccessCommandRunner = (command, args) =>
-        Option.isNone(spawner)
-          ? Effect.succeed({ exitCode: 1, stdout: "", stderr: "spawner unavailable" })
-          : Effect.scoped(
-              Effect.gen(function* () {
-                const handle = yield* spawner.value.spawn(
-                  ChildProcess.make(command, [...args], { stdin: "ignore" }),
-                );
-                const decoder = new TextDecoder();
-                const collect = (stream: typeof handle.stdout) =>
-                  Stream.runFold(
-                    stream,
-                    () => "",
-                    (text, chunk) => text + decoder.decode(chunk, { stream: true }),
-                  );
-                const [stdout, stderr, exitCode] = yield* Effect.all(
-                  [collect(handle.stdout), collect(handle.stderr), handle.exitCode],
-                  { concurrency: "unbounded" },
-                );
-                return { exitCode: Number(exitCode), stdout, stderr };
-              }),
-            ).pipe(
-              Effect.catchCause(() =>
-                Effect.succeed({ exitCode: 1, stdout: "", stderr: "command failed" }),
-              ),
-            );
+      const runAccessCommand = ExecutionProfile.makeAccessCommandRunner(spawner);
       const withEnvironmentReferences = Effect.fn(
         "ProviderSessionManagerV2.withEnvironmentReferences",
       )(function* (threadId: ThreadId, tools: McpProviderSessionTools) {
@@ -4378,37 +4352,37 @@ export const layerWithOptions = (
                   Effect.forkIn(sessionScope),
                 );
               }
-              const rawRuntime = yield* installationGate
+              const runtime = yield* installationGate
                 .execute(
                   input.modelSelection.instanceId,
-                  ExecutionProfile.withExecutionProfile(
-                    adapter.openSession({
-                      threadId: input.threadId,
-                      providerSessionId: input.providerSessionId,
-                      modelSelection: input.modelSelection,
-                      runtimePolicy: input.runtimePolicy,
-                      initialTurnAllowsPromptSuggestions:
-                        input.initialTurnAllowsPromptSuggestions === true,
-                      promptSuggestions: promptSuggestionsEnabled,
-                      backgroundCompaction: backgroundCompactionEnabled,
-                      ...(input.resumeFromSession === undefined
-                        ? {}
-                        : { resumeFromSession: input.resumeFromSession }),
-                      ...(input.initialNativeThreadId === undefined
-                        ? {}
-                        : { initialNativeThreadId: input.initialNativeThreadId }),
-                      ...(input.requireExistingSession === true
-                        ? { requireExistingSession: true }
-                        : {}),
-                      ...(input.initialProviderItemIdentityVersion === undefined
-                        ? {}
-                        : {
-                            initialProviderItemIdentityVersion:
-                              input.initialProviderItemIdentityVersion,
-                          }),
-                    }),
+                  ExecutionProfile.openSessionAs(
+                    adapter,
                     activeExecutionProfile,
-                  ),
+                  )({
+                    threadId: input.threadId,
+                    providerSessionId: input.providerSessionId,
+                    modelSelection: input.modelSelection,
+                    runtimePolicy: input.runtimePolicy,
+                    initialTurnAllowsPromptSuggestions:
+                      input.initialTurnAllowsPromptSuggestions === true,
+                    promptSuggestions: promptSuggestionsEnabled,
+                    backgroundCompaction: backgroundCompactionEnabled,
+                    ...(input.resumeFromSession === undefined
+                      ? {}
+                      : { resumeFromSession: input.resumeFromSession }),
+                    ...(input.initialNativeThreadId === undefined
+                      ? {}
+                      : { initialNativeThreadId: input.initialNativeThreadId }),
+                    ...(input.requireExistingSession === true
+                      ? { requireExistingSession: true }
+                      : {}),
+                    ...(input.initialProviderItemIdentityVersion === undefined
+                      ? {}
+                      : {
+                          initialProviderItemIdentityVersion:
+                            input.initialProviderItemIdentityVersion,
+                        }),
+                  }),
                   requestIdleRelease && adapter.requiresInstallationWhileRunning
                     ? { scope: sessionScope, requestIdleRelease, closed: sessionClosed }
                     : undefined,
@@ -4444,17 +4418,19 @@ export const layerWithOptions = (
                     attributes: { provider: adapter.driver, operation: "open" },
                   }),
                 );
-              const runtime = ExecutionProfile.wrapProviderRuntime(
-                rawRuntime,
-                activeExecutionProfile,
-              );
               const eventSubscribers = yield* Ref.make<ReadonlyMap<number, SessionSubscriber>>(
                 new Map(),
               );
               const preparingCompactions = yield* Ref.make(0);
               const readyCompactions = yield* Ref.make<ReadonlySet<string>>(new Set());
+              const decoratedRuntime = decorateRuntime(
+                runtime,
+                eventSubscribers,
+                preparingCompactions,
+                readyCompactions,
+              );
               const exposedRuntime = ExecutionProfile.wrapProviderRuntime(
-                decorateRuntime(runtime, eventSubscribers, preparingCompactions, readyCompactions),
+                decoratedRuntime,
                 activeExecutionProfile,
               );
               const shared =

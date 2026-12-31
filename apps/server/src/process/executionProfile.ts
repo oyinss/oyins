@@ -2,7 +2,9 @@ import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
+import * as Stream from "effect/Stream";
 import { DEFAULT_EXECUTION_PROFILE, type ExecutionProfile } from "@t3tools/contracts/settings";
 
 export const EXECUTION_PROFILES_CONFIG_PATH = "/etc/t3code/profiles.json";
@@ -355,3 +357,45 @@ export const wrapProviderRuntime = <Runtime extends object>(
     },
   });
 };
+
+/** Opens the adapter's session under the thread's account, and keeps later calls there too. */
+export const openSessionAs =
+  <Input, Runtime extends object, E, R>(
+    adapter: { readonly openSession: (input: Input) => Effect.Effect<Runtime, E, R> },
+    active: ActiveExecutionProfile,
+  ) =>
+  (input: Input): Effect.Effect<Runtime, E, R> =>
+    withExecutionProfile(adapter.openSession(input), active).pipe(
+      Effect.map((runtime) => wrapProviderRuntime(runtime, active)),
+    );
+
+export const makeAccessCommandRunner =
+  (
+    spawner: Option.Option<ChildProcessSpawner.ChildProcessSpawner["Service"]>,
+  ): AccessCommandRunner =>
+  (command, args) =>
+    Option.isNone(spawner)
+      ? Effect.succeed({ exitCode: 1, stdout: "", stderr: "spawner unavailable" })
+      : Effect.scoped(
+          Effect.gen(function* () {
+            const handle = yield* spawner.value.spawn(
+              ChildProcess.make(command, [...args], { stdin: "ignore" }),
+            );
+            const decoder = new TextDecoder();
+            const collect = (stream: typeof handle.stdout) =>
+              Stream.runFold(
+                stream,
+                () => "",
+                (text, chunk) => text + decoder.decode(chunk, { stream: true }),
+              );
+            const [stdout, stderr, exitCode] = yield* Effect.all(
+              [collect(handle.stdout), collect(handle.stderr), handle.exitCode],
+              { concurrency: "unbounded" },
+            );
+            return { exitCode: Number(exitCode), stdout, stderr };
+          }),
+        ).pipe(
+          Effect.catchCause(() =>
+            Effect.succeed({ exitCode: 1, stdout: "", stderr: "command failed" }),
+          ),
+        );
