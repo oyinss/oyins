@@ -171,7 +171,7 @@ export async function downloadLocalUpdate(
       showDesktopUpdateDownloadedToast(bridge, result.state, await getMessages());
     }
     const actionError = getDesktopUpdateActionError(result);
-    if (actionError)
+    if (actionError && !result.state.needsAgent)
       reportError((await getMessages())(msg("Could not download update")), actionError);
     return result.completed ? getDesktopUpdateDownloadedVersion(result.state) : null;
   } catch (error) {

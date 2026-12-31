@@ -4,7 +4,11 @@
  *
  * @module PersonalUpdates
  */
-import type { DesktopUpdateReleaseNote, DesktopUpdateState } from "@t3tools/contracts/ipc";
+import type {
+  DesktopUpdateNeedsAgent,
+  DesktopUpdateReleaseNote,
+  DesktopUpdateState,
+} from "@t3tools/contracts/ipc";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -40,6 +44,12 @@ import {
 const STARTUP_DELAY = "15 seconds";
 const POLL_INTERVAL = "1 hour";
 const RELEASE_NOTE_LIMIT = 15;
+/** t3update's exit codes for a problem that only a change to the checkout can solve. */
+const NEEDS_AGENT_REASONS = new Map([
+  [3, "clash"],
+  [4, "failed-checks"],
+] as const);
+const NEEDS_AGENT_PREFIX = "NEEDS-AGENT: ";
 
 class PersonalUpdateError extends Schema.TaggedError<PersonalUpdateError>()("PersonalUpdateError", {
   message: Schema.String,
@@ -77,9 +87,10 @@ const make = Effect.gen(function* () {
   const updateState = (f: (state: DesktopUpdateState) => DesktopUpdateState) =>
     stateMutex
       .withPermits(1)(
-        Ref.updateAndGet(stateRef, f).pipe(
-          Effect.tap((state) => PubSub.publish(stateChanges, state)),
-        ),
+        Ref.updateAndGet(stateRef, (state) => {
+          const { needsAgent, ...next } = f(state);
+          return needsAgent && next.errorContext === "download" ? { ...next, needsAgent } : next;
+        }).pipe(Effect.tap((state) => PubSub.publish(stateChanges, state))),
       )
       .pipe(Effect.tap(() => emitState));
 
@@ -200,6 +211,23 @@ const make = Effect.gen(function* () {
     Effect.map((lastLine) => `${lastLine} Full log: ${logPath}`.trim()),
   );
 
+  const readNeedsAgent = Effect.fn("PersonalUpdates.readNeedsAgent")(function* (code: number) {
+    const reason = NEEDS_AGENT_REASONS.get(code as 3 | 4);
+    if (reason === undefined) return {};
+    const log = yield* fileSystem.readFileString(logPath).pipe(Effect.orElseSucceed(() => ""));
+    const needsAgent: DesktopUpdateNeedsAgent = {
+      id: DateTime.formatIso(yield* DateTime.now),
+      reason,
+      details: log
+        .split("\n")
+        .filter((line) => line.startsWith(NEEDS_AGENT_PREFIX))
+        .map((line) => line.slice(NEEDS_AGENT_PREFIX.length)),
+      folder: checkout,
+      logPath,
+    };
+    return { needsAgent };
+  });
+
   const runBuild = Effect.gen(function* () {
     if (yield* showReadyBuild) return true;
     yield* updateState((state) => ({
@@ -222,10 +250,13 @@ const make = Effect.gen(function* () {
       return true;
     }
     const message = yield* buildFailure;
+    const needsAgent = yield* readNeedsAgent(code);
     yield* logWarning("t3update failed", { code, ready });
     // t3update installs before it pushes the backup, so a failure can still leave a usable build.
     yield* updateState((state) =>
-      ready ? { ...state, message } : reduceDesktopUpdateStateOnDownloadFailure(state, message),
+      ready
+        ? { ...state, message }
+        : { ...reduceDesktopUpdateStateOnDownloadFailure(state, message), ...needsAgent },
     );
     return false;
   }).pipe(

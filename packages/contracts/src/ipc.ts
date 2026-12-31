@@ -266,11 +266,24 @@ export interface DesktopUpdateState {
   errorContext: "check" | "download" | "install" | null;
   canRetry: boolean;
   notAppliedVersion?: string;
+  /** Personal build only: retrying cannot help until an agent changes the checkout. */
+  needsAgent?: DesktopUpdateNeedsAgent;
   /** Off only because a managed policy rules out this channel; switching channels turns it on. */
   channelBlockedByPolicy?: true;
   /** The check failed only because this build's track differs from the saved `channel`. */
   trackMismatch?: { readonly buildChannel: DesktopUpdateChannel };
 }
+
+export const DesktopUpdateNeedsAgentSchema = Schema.Struct({
+  /** Differs for each failed update. */
+  id: Schema.String,
+  reason: Schema.Literals(["clash", "failed-checks"]),
+  /** Clashing files, or the checks that failed. */
+  details: Schema.Array(Schema.String),
+  folder: Schema.String,
+  logPath: Schema.String,
+});
+export type DesktopUpdateNeedsAgent = typeof DesktopUpdateNeedsAgentSchema.Type;
 
 export interface DesktopUpdateReleaseNote {
   version: string;
@@ -316,6 +329,7 @@ export const DesktopUpdateStateSchema = Schema.Struct({
   errorContext: Schema.NullOr(Schema.Literals(["check", "download", "install"])),
   canRetry: Schema.Boolean,
   notAppliedVersion: Schema.optionalKey(Schema.String),
+  needsAgent: Schema.optionalKey(DesktopUpdateNeedsAgentSchema),
   channelBlockedByPolicy: Schema.optionalKey(Schema.Literal(true)),
   trackMismatch: Schema.optionalKey(Schema.Struct({ buildChannel: DesktopUpdateChannelSchema })),
 });

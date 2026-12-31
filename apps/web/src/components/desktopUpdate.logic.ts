@@ -169,6 +169,11 @@ export function getDesktopUpdateButtonTooltip(
   state: DesktopUpdateState,
   resolve: MessageResolver = mSource,
 ): string {
+  if (state.needsAgent) {
+    return state.needsAgent.reason === "clash"
+      ? resolve(msg("The update clashes with your changes"))
+      : resolve(msg("The update failed your feature checks"));
+  }
   if (
     state.notAppliedVersion !== undefined &&
     (state.status === "available" || state.status === "downloaded") &&
